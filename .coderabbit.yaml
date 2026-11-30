@@ -1,0 +1,133 @@
+# CodeRabbit configuration for EndLock.
+# Project rules live in AGENTS.md; the path_instructions below point reviewers at them.
+# Schema: https://docs.coderabbit.ai/reference/configuration
+language: "en-US"
+early_access: false
+tone_instructions: "Be direct and concise. Only flag issues that matter; do not nitpick formatting that Checkstyle or the build already enforces."
+
+reviews:
+  profile: "chill"
+  request_changes_workflow: false
+  high_level_summary: true
+  high_level_summary_placeholder: "@coderabbitai summary"
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+  sequence_diagrams: false
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+    base_branches:
+      - "master"
+      - "beta"
+      - "bet/.*"
+
+  path_filters:
+    - "!**/build/**"
+    - "!**/run/**"
+    - "!**/run/folia/**"
+    - "!**/.gradle/**"
+    - "!**/.claude/**"
+    - "!**/*.jar"
+    - "!replay_*.log"
+
+  path_instructions:
+    - path: "platforms/paper/src/main/java/**"
+      instructions: |
+        Paper/Folia plugin code. Follow AGENTS.md sections 2 and 4:
+        - Prefer io.papermc.paper.* APIs over org.bukkit.* where Paper offers an equivalent.
+        - No Bukkit.getScheduler(); scheduling goes through org.vwtfafa.lockEnd.util.PaperScheduler (Folia-safe).
+        - Never touch the Bukkit API from an async thread.
+        - No NMS, CraftBukkit internals or reflection without explicit approval.
+        - No ChatColor, legacy § codes or sendMessage(String); use Adventure Component / MiniMessage.
+        - Flag new config keys that lack a default in config.yml, a read path, or validation.
+        - Flag new message keys that are not present in all eight lang files.
+        - Flag @SuppressWarnings("deprecation") used to hide a problem.
+
+    - path: "platforms/paper/src/main/resources/lang/**"
+      instructions: |
+        MiniMessage only. Never use § codes. Every key must exist in all eight files
+        (de, en, es, fr, it, ja, ru, zh); en is the reference. Values used by PlaceholderAPI
+        (remaining-unlocked, remaining-permanent) must stay plain text without formatting.
+
+    - path: "platforms/paper/src/main/resources/config.yml"
+      instructions: |
+        Every option needs a sensible default and a matching read path and validation
+        in the owning service. Check backwards compatibility and ConfigMigrator handling.
+
+    - path: "platforms/paper/src/main/resources/plugin.yml"
+      instructions: |
+        Commands must not be added here; they are registered as a Brigadier tree via
+        EndLockCommand#buildNode. Check api-version against the 26.3 target.
+
+    - path: "lock-end-api/**"
+      instructions: |
+        Public API surface. Keep it small, stable and plain Java. Flag any exposure of
+        LockEnd implementation classes, config objects or mutable internal state.
+        Compare against docs/3.1-api-contract.md and docs/api/shared-api.md.
+
+    - path: "lock-end-core/**"
+      instructions: |
+        Shared core must not depend on platform APIs (Paper, Fabric, NeoForge).
+        Flag platform-specific imports added here.
+
+    - path: "platforms/fabric/**"
+      instructions: |
+        Fabric adapter. Keep behavior aligned with the Paper baseline and the shared core.
+        Flag logic that should live in lock-end-core instead of being copied.
+
+    - path: "platforms/neoforge/**"
+      instructions: |
+        NeoForge adapter. Keep behavior aligned with the Paper baseline and the shared core.
+        Flag logic that should live in lock-end-core instead of being copied.
+
+    - path: "datapack/**"
+      instructions: |
+        Vanilla datapack implementation with deliberately limited features; see datapack/README.md
+        for the limits. Do not flag missing features that the README lists as out of scope.
+
+    - path: "**/src/test/**"
+      instructions: |
+        Tests should cover behavior changes. Prefer focused tests in an existing test class
+        over new frameworks. Flag tests that assert nothing meaningful.
+
+    - path: ".github/workflows/**"
+      instructions: |
+        CI pins Paper 26.3 Build 263 and Folia 26.3 Build 6 (ALPHA). Smoke-test download URLs
+        need matching SHA-256 hashes. Flag unpinned actions or weakened permissions.
+
+    - path: "gradle.properties"
+      instructions: |
+        Versions are authoritative here. Per AGENTS.md section 8, version changes must update
+        all related files together (plugin.yml, CI workflow, README, MODRINTH.md, CHANGELOG.md).
+        Flag partial version bumps.
+
+    - path: "CHANGELOG.md"
+      instructions: |
+        User-visible changes should be recorded here. Keep entries in the existing format.
+
+  tools:
+    shellcheck:
+      enabled: true
+    ruff:
+      enabled: false
+    markdownlint:
+      enabled: true
+    gitleaks:
+      enabled: true
+    github-checks:
+      enabled: true
+      timeout_ms: 90000
+
+chat:
+  auto_reply: true
+
+knowledge_base:
+  learnings:
+    scope: "auto"
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "AGENTS.md"
+      - "CHANGELOG.md"
