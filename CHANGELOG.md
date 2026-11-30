@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [4.1.0] - Unreleased
+## [4.1.0] - 
 
 ### Added
 - Fabric and NeoForge expose the shared 4.x `LockEndApi` through
