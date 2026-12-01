@@ -16,8 +16,9 @@ import java.util.function.Predicate;
  * registered through {@link PermissionGatherEvent.Nodes} under mod id
  * {@code lockend}. Defaults grant the node when the player has the vanilla
  * admin command permission ({@link Permissions#COMMANDS_ADMIN}, the
- * {@code Commands.LEVEL_ADMINS} op fallback). Console (non-player) sources
- * are always allowed by the command predicates in {@link #requires}.
+ * {@code Commands.LEVEL_ADMINS} op fallback). Non-player command sources must
+ * hold that same admin permission; in particular, {@code execute as} keeps
+ * the caller's permission set and therefore no longer bypasses the gates.
  */
 final class LockEndPermissions {
 
@@ -62,8 +63,10 @@ final class LockEndPermissions {
     }
 
     /**
-     * Command predicate: console always passes; players resolve through
-     * {@link PermissionAPI#getPermission}.
+     * Command predicate: players resolve through
+     * {@link PermissionAPI#getPermission}; non-player sources (console,
+     * command blocks, {@code execute as}) must hold the vanilla admin command
+     * permission.
      *
      * @param node the boolean permission node to require
      * @return a Brigadier requirement predicate
@@ -71,7 +74,7 @@ final class LockEndPermissions {
     static Predicate<CommandSourceStack> requires(PermissionNode<Boolean> node) {
         return source -> {
             if (!(source.getEntity() instanceof ServerPlayer player)) {
-                return true;
+                return source.permissions().hasPermission(Permissions.COMMANDS_ADMIN);
             }
             return Boolean.TRUE.equals(PermissionAPI.getPermission(player, node));
         };
