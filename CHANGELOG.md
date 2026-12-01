@@ -112,6 +112,20 @@ All notable changes to this project will be documented in this file.
   work when saving the lock state fails, while logging the persistence error.
 - Fabric's late-arrival safety scan now records blocked attempts in statistics
   and audit logging, marking the origin as unknown when it cannot be inferred.
+- Fabric and NeoForge complete persistence, history, undo, grace, and
+  evacuation when a shared `LockStateChangeListener` throws after the state
+  flip (Paper parity).
+- NeoForge command gates require the vanilla admin permission for non-player
+  command sources, so `execute as` with a lower permission level no longer
+  reaches mutating `/endlock` branches.
+- The Fabric and NeoForge shared API publishes lock-reason changes through
+  volatile fields, so asynchronous API readers see reloads and reason commands.
+- Shared message loading treats the pre-4.1 `reason-usage` text as a generated
+  default, and the nine remaining English entries in the de/es/fr/it/ja/ru/zh
+  mod language packs are translated.
+- Paper resolves legacy enum-style sound names against registered key paths, so
+  names such as `ENTITY_ENDER_DRAGON_GROWL` (registered as
+  `entity.ender_dragon.growl`) no longer resolve to a silent key.
 
 ## [4.0.0] - 2026-11-08
 
