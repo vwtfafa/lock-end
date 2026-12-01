@@ -3,6 +3,8 @@ package org.vwtfafa.lockEnd;
 import net.kyori.adventure.key.Key;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -19,6 +21,20 @@ class SoundEffectPlayerTest {
                 SoundEffectPlayer.resolveSoundKey("BLOCK_NOTE_BLOCK_PLING"));
         assertEquals(Key.key("minecraft:music_disc.cat"),
                 SoundEffectPlayer.resolveSoundKey("MUSIC_DISC_CAT"));
+    }
+
+    @Test
+    void matchesLegacyEnumNamesAgainstUnderscoredRegisteredPaths() {
+        // ENTITY_ENDER_DRAGON_GROWL is registered as entity.ender_dragon.growl;
+        // the plain dot translation would silently miss that sound.
+        assertEquals("entity.ender_dragon.growl",
+                SoundEffectPlayer.matchRegisteredPath("ENTITY_ENDER_DRAGON_GROWL",
+                        List.of("block.anvil.land", "entity.ender_dragon.growl")));
+        assertEquals("block.anvil.land",
+                SoundEffectPlayer.matchRegisteredPath("BLOCK_ANVIL_LAND",
+                        List.of("block.anvil.land")));
+        assertNull(SoundEffectPlayer.matchRegisteredPath("ENTITY_NOT_A_SOUND",
+                List.of("block.anvil.land")));
     }
 
     @Test

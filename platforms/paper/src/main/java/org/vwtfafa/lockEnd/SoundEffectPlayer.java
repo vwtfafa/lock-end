@@ -82,10 +82,20 @@ public class SoundEffectPlayer {
         String upper = name.toUpperCase(Locale.ROOT);
         String path = enumNameToKeyPath(upper);
         try {
-            NamespacedKey namespacedKey = NamespacedKey.minecraft(path);
-            org.bukkit.Sound registered = Registry.SOUNDS.get(namespacedKey);
-            if (registered != null) {
-                return Key.key(namespacedKey.getNamespace(), namespacedKey.getKey());
+            NamespacedKey direct = NamespacedKey.minecraft(path);
+            if (Registry.SOUNDS.get(direct) != null) {
+                return Key.key(direct.getNamespace(), direct.getKey());
+            }
+            // A pure dot-for-underscore translation is ambiguous for entity
+            // sounds (ENTITY_ENDER_DRAGON_GROWL is entity.ender_dragon.growl,
+            // not entity.ender.dragon.growl), so match registered paths first.
+            String registeredPath = matchRegisteredPath(upper,
+                    Registry.SOUNDS.keyStream()
+                            .filter(key -> Key.MINECRAFT_NAMESPACE.equals(key.getNamespace()))
+                            .map(NamespacedKey::getKey)
+                            .toList());
+            if (registeredPath != null) {
+                return Key.key(Key.MINECRAFT_NAMESPACE, registeredPath);
             }
         } catch (LinkageError | RuntimeException ignored) {
             // No server registry (unit tests) or unknown sound.
@@ -95,6 +105,28 @@ public class SoundEffectPlayer {
         } catch (InvalidKeyException exception) {
             return null;
         }
+    }
+
+    /**
+     * Finds the registered key path a legacy enum name was derived from.
+     * Enum names replaced every dot with an underscore, so
+     * {@code ENTITY_ENDER_DRAGON_GROWL} matches
+     * {@code entity.ender_dragon.growl} even though punctuation alone
+     * suggests {@code entity.ender.dragon.growl}.
+     *
+     * @param enumName        Bukkit enum-style sound name
+     * @param registeredPaths candidate key paths from the sound registry
+     * @return the matching path, or {@code null} when none matches
+     */
+    static String matchRegisteredPath(String enumName, Iterable<String> registeredPaths) {
+        String normalized = enumName.toUpperCase(Locale.ROOT);
+        for (String candidate : registeredPaths) {
+            if (candidate != null
+                    && candidate.toUpperCase(Locale.ROOT).replace('.', '_').equals(normalized)) {
+                return candidate;
+            }
+        }
+        return null;
     }
 
     /**
