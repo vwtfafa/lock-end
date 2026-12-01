@@ -68,7 +68,7 @@ public final class ModEndLockConfig {
             false);
 
     private final Path file;
-    private String lockReason;
+    private volatile String lockReason;
     private final String language;
     private final LockBypassChecker bypassChecker;
     private final EndDimensionScope endScope;

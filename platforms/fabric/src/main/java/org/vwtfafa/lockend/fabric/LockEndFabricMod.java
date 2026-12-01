@@ -117,7 +117,7 @@ public class LockEndFabricMod implements ModInitializer {
     private Path configDirectory;
     private LockStateManager state;
     private JsonLockStateRepository repository;
-    private ModEndLockConfig config;
+    private volatile ModEndLockConfig config;
     private EndLockGuard guard;
     private JsonScheduleRepository scheduleRepository;
     private LockScheduler scheduler;
@@ -437,7 +437,19 @@ public class LockEndFabricMod implements ModInitializer {
         if (previousState == lock) {
             return false;
         }
-        state.updateLocked(lock, action, actor, actorUuid);
+        // A misbehaving shared listener must not abort persistence, history,
+        // or grace/evacuation after the state flip. Skip the follow-up work
+        // only when the flip itself did not happen.
+        try {
+            state.updateLocked(lock, action, actor, actorUuid);
+        } catch (RuntimeException | Error failure) {
+            if (state.isLocked() != lock) {
+                throw failure;
+            }
+            LOGGER.error("Shared LockStateChangeListener failed after the lock state flipped; "
+                    + "continuing Fabric side effects so persistence and evacuation stay consistent.",
+                    failure);
+        }
         undoTracker.recordPreviousState(previousState);
         stats.recordStateChange(lock);
         saveStatsIfChanged();
