@@ -46,8 +46,9 @@ then restart or reload the world/server.
 Paper/Folia targets Minecraft 26.3 and Java 25. Fabric and NeoForge target
 Minecraft 26.3.
 The client-optional label means clients do not need the mod to join a
-multiplayer server. Fabric is verified in singleplayer; NeoForge client-side
-loading is not yet verified. Multiplayer End locking is enforced server-side.
+multiplayer server. Fabric and NeoForge are verified in singleplayer, and the
+NeoForge client has joined a Paper 26.3 server. Multiplayer End locking is
+enforced server-side.
 
 ## Metrics
 
