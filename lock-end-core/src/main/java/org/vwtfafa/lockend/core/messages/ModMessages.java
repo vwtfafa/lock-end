@@ -164,6 +164,15 @@ public final class ModMessages {
             Map.entry("sound-denial", "block.anvil_land")
     );
 
+    /**
+     * Texts that earlier builds wrote into {@code lock-end-messages.json} as
+     * generated defaults. They are no longer current defaults, but an
+     * upgrade must not keep them as active overrides. Extend this table
+     * whenever a default text changes in a release.
+     */
+    private static final Map<String, String> LEGACY_DEFAULTS = Map.of(
+            "reason-usage", "Usage: /endlock reason <reason>");
+
     private volatile Map<String, String> overrides = Map.of();
     private volatile Map<String, String> languagePack = Map.of();
     private volatile String language = DEFAULT_LANGUAGE;
@@ -179,11 +188,12 @@ public final class ModMessages {
     /**
      * @param key   the message key
      * @param value a candidate text for the key
-     * @return {@code true} when {@code value} is exactly the built-in English
-     *         default for {@code key}
+     * @return {@code true} when {@code value} is exactly the current or a
+     *         historical built-in English default for {@code key}
      */
     public static boolean isBuiltInDefault(String key, String value) {
-        return value != null && value.equals(DEFAULTS.get(key));
+        return value != null
+                && (value.equals(DEFAULTS.get(key)) || value.equals(LEGACY_DEFAULTS.get(key)));
     }
 
     /**

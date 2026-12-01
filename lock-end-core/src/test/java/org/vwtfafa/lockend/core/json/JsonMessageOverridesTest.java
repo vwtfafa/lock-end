@@ -68,6 +68,17 @@ class JsonMessageOverridesTest {
     }
 
     @Test
+    void historicalReasonUsageDefaultLoadsAsNoOverride() throws IOException {
+        // 4.0 seeded the pre-"set|clear" usage text into this file; an upgrade
+        // must not keep that obsolete command line as an active override.
+        Files.writeString(
+                tempDir.resolve(JsonMessageOverrides.fileName()),
+                "{\"reason-usage\":\"Usage: /endlock reason <reason>\"}");
+
+        assertTrue(JsonMessageOverrides.load(tempDir, NOPLogger.NOP_LOGGER).isEmpty());
+    }
+
+    @Test
     void customValuesSurviveAroundLegacyEnglishDefaults() throws IOException {
         Map<String, String> table = new java.util.HashMap<>(new ModMessages().defaults());
         table.put("status", "Eigener Status: %status%");
