@@ -1,5 +1,6 @@
 package org.vwtfafa.lockend.neoforge;
 
+import com.mojang.authlib.GameProfile;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,9 +17,10 @@ import java.util.function.Predicate;
  * registered through {@link PermissionGatherEvent.Nodes} under mod id
  * {@code lockend}. Defaults grant the node when the player has the vanilla
  * admin command permission ({@link Permissions#COMMANDS_ADMIN}, the
- * {@code Commands.LEVEL_ADMINS} op fallback). Non-player command sources must
- * hold that same admin permission; in particular, {@code execute as} keeps
- * the caller's permission set and therefore no longer bypasses the gates.
+ * {@code Commands.LEVEL_ADMINS} op fallback). The check resolves the player
+ * that actually issued the command, so {@code execute as} cannot lend a
+ * substituted player's grant to a different executor. Non-player sources
+ * must hold the vanilla admin command permission.
  */
 final class LockEndPermissions {
 
@@ -63,21 +65,37 @@ final class LockEndPermissions {
     }
 
     /**
-     * Command predicate: players resolve through
-     * {@link PermissionAPI#getPermission}; non-player sources (console,
-     * command blocks, {@code execute as}) must hold the vanilla admin command
-     * permission.
+     * Command predicate: resolves the player that actually issued the command
+     * and queries the EndLock node for that executor. {@code execute as} swaps
+     * only the source entity and keeps the original
+     * {@link net.minecraft.commands.CommandSource}, so
+     * {@link CommandSourceStack#getSourceProfile()} still identifies the
+     * caller. Non-player sources (console, command blocks) must hold the
+     * vanilla admin command permission.
      *
      * @param node the boolean permission node to require
      * @return a Brigadier requirement predicate
      */
     static Predicate<CommandSourceStack> requires(PermissionNode<Boolean> node) {
         return source -> {
-            if (!(source.getEntity() instanceof ServerPlayer player)) {
-                return source.permissions().hasPermission(Permissions.COMMANDS_ADMIN);
+            ServerPlayer executor = executorOf(source);
+            if (executor != null) {
+                return Boolean.TRUE.equals(PermissionAPI.getPermission(executor, node));
             }
-            return Boolean.TRUE.equals(PermissionAPI.getPermission(player, node));
+            return source.permissions().hasPermission(Permissions.COMMANDS_ADMIN);
         };
+    }
+
+    /**
+     * @param source the command source whose original executor is wanted
+     * @return the online player that issued the command, or {@code null} for
+     *         non-player sources and offline executors
+     */
+    private static ServerPlayer executorOf(CommandSourceStack source) {
+        return source.getSourceProfile()
+                .map(GameProfile::id)
+                .map(uuid -> source.getServer().getPlayerList().getPlayer(uuid))
+                .orElse(null);
     }
 
     private static PermissionNode<Boolean> booleanNode(
