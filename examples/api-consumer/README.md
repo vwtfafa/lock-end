@@ -1,9 +1,10 @@
-# EndLockApiConsumer â€“ 3.1 API Consumer Prototype
+# EndLockApiConsumer – 3.1 API Consumer Prototype
 
 > **Verification:** This project is the live-tested reference consumer for the
 > 3.1 API. Service lookup, event dispatch, and console/undo/scheduled paths
-> were tested on Paper 26.3 and Folia 26.3 Build 5 ALPHA. Player-driven Folia
-> paths still require testing with live players.
+> were tested on Paper 26.3 and Folia 26.3 Build 6 (ALPHA) via CI console
+> smoke and local `runFolia`. Player-driven Folia paths still require testing
+> with live players.
 >
 > **Integration guide:** For dependency setup, service lookup, event
 > observation, Paper/Folia threading, and a complete example, see the
@@ -46,12 +47,13 @@ The prototype also:
 Build the main project first so its 3.1 release JAR is present:
 
 ```powershell
-.\gradlew.bat jar --no-daemon
-# -> build\libs\lock-end-4.0.0.jar
+.\gradlew.bat :platforms:paper:shadowJar --no-daemon
+# -> platforms\paper\build\libs\lock-end-4.1.0.jar
 ```
 
-The consumer uses `..\..\build\libs\lock-end-*.jar` as a `compileOnly`
-dependency. It is not shaded into the consumer.
+The consumer uses `..\..\platforms\paper\build\libs\lock-end-*.jar` as a
+`compileOnly` dependency. It is not shaded into the consumer. For the shared
+4.x `LockEndApi`, see [docs/api/shared-api.md](../../docs/api/shared-api.md).
 
 ## Build
 
@@ -68,7 +70,7 @@ The standalone JAR is written to
 ## Run
 
 1. Put the consumer JAR and EndLock JAR in the `plugins/` directory of a
-   Paper 26.3 or Folia 26.3 Build 5 server.
+   Paper 26.3 or Folia 26.3 Build 6 (ALPHA) server.
 2. Start the server and inspect the log for startup status, status ticks,
    and event entries after console commands such as `/endlock lock` and
    `/endlock unlock`.

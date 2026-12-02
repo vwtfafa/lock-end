@@ -2,6 +2,132 @@
 
 All notable changes to this project will be documented in this file.
 
+## [4.1.0] - 
+
+### Added
+- Fabric and NeoForge expose the shared 4.x `LockEndApi` through
+  `LockEndFabricMod.getApi()` and `LockEndNeoForgeMod.getApi()` (cleared on
+  server stop); see `docs/api/shared-api.md`.
+- NeoForge named permission nodes under mod id `lockend`
+  (`admin`, `reload`, `toggle`, `history`, `undo`) via PermissionAPI, with
+  admin/op default resolvers and console-allowed command predicates.
+- Optional Fabric [Mod Menu](https://modrinth.com/mod/modmenu) support:
+  metadata links, icon, and a lightweight info screen (settings stay in
+  `config/lock-end.json` / `/endlock`; Mod Menu is not required).
+- NeoForge Mods-list Config button via `IConfigScreenFactory` opens the same
+  style of info screen; logo shown in the mods list (works with Catalogue).
+- Fabric/NeoForge bundled plain-text translations for the same eight
+  languages as Paper (`de`, `en`, `es`, `fr`, `it`, `ja`, `ru`, `zh`) via
+  `lock-end-core` language packs; configure with `language` in
+  `config/lock-end.json`. Resolution: sparse
+  `lock-end-messages.json` overrides → language pack → English defaults →
+  key.
+- Focused unit tests for `UndoTracker`, `JsonStatsStore`, and
+  `JsonMessageOverrides`, plus mod language key parity.
+
+### Changed
+- Shared mod JSON persistence and settings (`JsonFileIO`, lock/schedule/
+  history/stats/message stores, `ModEndLockConfig`) and the shared
+  `SharedLockEndApiProvider` / `LockReasonSanitizer` now live in
+  `lock-end-core` so Fabric and NeoForge no longer duplicate them.
+- Both mod evacuation services implement the shared
+  `PlayerEvacuationHandler` contract; Paper's `EvacuationService` now
+  implements the same contract.
+- Paper undo state uses the shared `UndoTracker` (survives history rebuild
+  on reload without copying through `LockHistoryCommand`).
+- Paper grace period uses the shared wall-clock `GracePeriod` (aligned with
+  Fabric/NeoForge; duration `0` stays inactive).
+- Paper history runtime uses shared `HistoryBuffer` / `HistoryRotation` /
+  `HistoryFilter` / `HistoryExport` with a YAML `HistoryPersistence`
+  adapter; on-disk `history.yml` schema 2 stays unchanged.
+- First-boot `lock-end-messages.json` is seeded as `{}` so bundled language
+  packs are not frozen to a full English override file. Existing files from
+  earlier builds that hold the full English table are ignored for entries
+  that equal the English default, so the configured `language` takes effect.
+- Documented that End gateway blocking (`end.block-end-gateway`) and hard
+  respawn redirect out of the End are Paper-only; Fabric uses arrival-bounce
+  plus tick scan, NeoForge uses `EntityTravelToDimensionEvent` pre-travel
+  veto.
+- Shared `reason-usage` default text now documents
+  `/endlock reason set <reason>|clear`.
+- README verification notes call out the remaining Folia player-path
+  and datapack in-game backlog; NeoForge is documented as singleplayer-
+  verified (client also joined a Paper 26.3 server).
+- Agent docs and local Folia `runFolia` pin aligned with Gradle 9.9.3,
+  JUnit 6.1.3, Checkstyle 14.4.0, SpotBugs 4.10.5, Folia 26.3 Build 6, and
+  the 3.1 contract docs (retired `ROADMAP-3.1.md` links).
+- Gradle wrapper bumped to 9.9.3.
+- Fabric Loom `1.19.6`, Fabric API `0.166.2+26.3`, Mod Menu `21.0.1`,
+  NeoForge `26.3.0.103`, and FastStats `0.33.0` (same MC 26.3 line).
+- NeoForge ModDevGradle updated to `2.0.149` and the SpotBugs Gradle plugin
+  to `6.5.15`.
+- Paper API and CI smoke pin moved to Paper 26.3 Build 263
+  (`26.3.build.263-stable`).
+- 3.1 API contract / integration guide / api-consumer README now name Folia
+  26.3 Build 6 (ALPHA) for CI console smoke and local `runFolia`; player
+  paths remain unverified.
+- Paper default denial sound is `minecraft:block.anvil.land`; enum-style
+  names still resolve through the sound registry / key-path translation
+  without `Sound.valueOf`.
+- Paper `/endlock reason` matches mods: `reason set <reason>` and
+  `reason clear` (restores the bundled `Maintenance` default).
+- Docs and the api-consumer example point at monorepo artifact paths,
+  Paper API 263, Folia Build 6, and the dual 3.1 / 4.x API surfaces.
+
+### Fixed
+- Fabric and NeoForge configure FastStats 0.33.0 only on dedicated servers
+  (`EnvType.SERVER` / `Dist.DEDICATED_SERVER`), so physical clients no longer
+  submit metrics or error reports; the managed lifecycle still avoids reusing
+  a terminated executor after leaving an integrated world (issue #40).
+- Paper scheduled lock/unlock logging keeps the action that was applied:
+  a nested target-met discard no longer resets `scheduledAction` to
+  `unlock` before the due-execution log, so a completed lock is no longer
+  reported as an unlock.
+- Fabric and NeoForge distributable jars no longer shade a second Gson or
+  SLF4J copy (core marks both `compileOnly`; shadow excludes them) so
+  Minecraft/loader-provided classes are used and ClassCastException /
+  LinkageError from duplicate classloaders is avoided.
+- Shared `JsonLockStateRepository.save` creates the config parent directory
+  before writing, matching the schedule and message JSON stores.
+- Datapack `set_spawn` rejects non-overworld placement so evacuation can
+  find the anchor, and `evacuate_player` no longer chat-spams every tick
+  when the spawn marker is missing.
+- Fabric evacuation uses the same bypass check as the End guard
+  (`lock-end:whitelist.bypass` / world bypass), and NeoForge registers
+  `lockend.whitelist.bypass` for non-op entry and evacuation exclude-bypass.
+- Fabric and NeoForge allow non-player entities into the End during an
+  active grace period (Paper `EndAccessGate` parity).
+- Fabric and NeoForge automatic evacuation no longer warn or count down
+  when `evacuation.enabled` is false, and wait out an active grace period
+  before starting warnings (Paper parity).
+- Paper discards a pending lock/unlock schedule as soon as the End is
+  already in the scheduled target state (aligned with shared
+  `LockScheduler` on Fabric/NeoForge).
+- Paper defers automatic evacuation warnings until an active grace period
+  ends, so residents are not teleported out while grace still allows End
+  access.
+- Paper continues persistence, history, grace, evacuation, and the legacy
+  Bukkit state-change event when a shared `LockStateChangeListener` throws
+  after the runtime lock state has already flipped.
+- Fabric and NeoForge continue the remaining lock-state change or shutdown
+  work when saving the lock state fails, while logging the persistence error.
+- Fabric's late-arrival safety scan now records blocked attempts in statistics
+  and audit logging, marking the origin as unknown when it cannot be inferred.
+- Fabric and NeoForge complete persistence, history, undo, grace, and
+  evacuation when a shared `LockStateChangeListener` throws after the state
+  flip (Paper parity).
+- NeoForge command gates resolve the player that actually issued the command
+  through the original command source, so `execute as` can no longer lend a
+  substituted admin's EndLock grant to a lower-privileged executor; non-player
+  sources still require the vanilla admin permission.
+- The Fabric and NeoForge shared API publishes lock-reason changes through
+  volatile fields, so asynchronous API readers see reloads and reason commands.
+- Shared message loading treats the pre-4.1 `reason-usage` text as a generated
+  default, and the nine remaining English entries in the de/es/fr/it/ja/ru/zh
+  mod language packs are translated.
+- Paper resolves legacy enum-style sound names against registered key paths, so
+  names such as `ENTITY_ENDER_DRAGON_GROWL` (registered as
+  `entity.ender_dragon.growl`) no longer resolve to a silent key.
 
 ## [4.0.0] - 2026-11-08
 

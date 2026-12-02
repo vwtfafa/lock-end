@@ -27,11 +27,50 @@ class ModMessagesTest {
     }
 
     @Test
+    void reasonUsageDocumentsSetAndClear() {
+        ModMessages messages = new ModMessages();
+
+        String usage = messages.text("reason-usage");
+        assertTrue(usage.contains("reason set"), usage);
+        assertTrue(usage.contains("clear"), usage);
+    }
+
+    @Test
     void overridesWinOverDefaults() {
         ModMessages messages = new ModMessages();
         messages.setOverrides(Map.of("status", "Endestatus: %status%"));
 
         assertEquals("Endestatus: locked", messages.text(
+                "status", Map.of("%status%", "locked")));
+    }
+
+    @Test
+    void languagePackBeatsEnglishDefaults() {
+        ModMessages messages = new ModMessages();
+        messages.setLanguage("de");
+
+        assertEquals("de", messages.language());
+        assertEquals("Das End ist aktuell locked.", messages.text(
+                "status", Map.of("%status%", "locked")));
+    }
+
+    @Test
+    void overridesBeatLanguagePack() {
+        ModMessages messages = new ModMessages();
+        messages.setLanguage("de");
+        messages.setOverrides(Map.of("status", "Override: %status%"));
+
+        assertEquals("Override: locked", messages.text(
+                "status", Map.of("%status%", "locked")));
+    }
+
+    @Test
+    void unknownLanguageFallsBackToEnglish() {
+        ModMessages messages = new ModMessages();
+        messages.setLanguage("xx");
+
+        assertEquals("en", messages.language());
+        assertEquals("The End is currently locked.", messages.text(
                 "status", Map.of("%status%", "locked")));
     }
 

@@ -9,6 +9,7 @@ import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.IllegalPluginAccessException;
+import org.vwtfafa.lockend.core.PlayerEvacuationHandler;
 
 import java.time.Duration;
 import java.util.List;
@@ -23,7 +24,7 @@ import java.util.function.Consumer;
 /**
  * Warns and moves players out of the End after a lock becomes active.
  */
-public class EvacuationService {
+public class EvacuationService implements PlayerEvacuationHandler {
     private static final long PREVIEW_VALIDITY_NANOS = Duration.ofSeconds(30).toNanos();
 
     private final LockEnd plugin;
@@ -35,14 +36,31 @@ public class EvacuationService {
         this.plugin = plugin;
     }
 
+    @Override
+    public void evacuatePlayers() {
+        schedule();
+    }
+
+    @Override
+    public void cancelEvacuation() {
+        cancel();
+    }
+
     /**
      * Warns players covered by the End lock and schedules their evacuation.
+     * While a grace period is still active the warning countdown waits so
+     * residents can finish and leave before evacuation starts.
      */
     public void schedule() {
         if (!plugin.getConfig().getBoolean("evacuation.enabled", false)) {
             return;
         }
         cancel();
+        long graceRemaining = plugin.getGracePeriodTask().remainingSeconds();
+        if (graceRemaining > 0L) {
+            task = plugin.getPaperScheduler().runGlobalLater(this::schedule, graceRemaining * 20L);
+            return;
+        }
         long warningSeconds = Math.max(0, plugin.getConfig().getLong("evacuation.warning-seconds", 10));
         boolean excludeBypass = plugin.getConfig().getBoolean("evacuation.exclude-bypass", true);
         Component warning = plugin.message("evacuation-warning",
@@ -251,6 +269,10 @@ public class EvacuationService {
     private void evacuate() {
         task = null;
         if (!plugin.isLocked() || !plugin.getConfig().getBoolean("evacuation.enabled", false)) {
+            return;
+        }
+        if (plugin.getGracePeriodTask().isActive()) {
+            schedule();
             return;
         }
         World targetWorld = resolveTargetWorld();

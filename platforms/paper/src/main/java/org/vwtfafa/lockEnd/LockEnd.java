@@ -2,8 +2,9 @@ package org.vwtfafa.lockEnd;
 
 import com.destroystokyo.paper.event.entity.EntityTeleportEndGatewayEvent;
 import dev.faststats.ErrorTracker;
+import dev.faststats.FastStatsContext;
 import dev.faststats.Metrics;
-import dev.faststats.bukkit.BukkitContext;
+import dev.faststats.bukkit.FastStatsBukkit;
 import net.kyori.adventure.text.Component;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.Bukkit;
@@ -31,12 +32,14 @@ import org.vwtfafa.lockEnd.commands.LockHistoryCommand;
 import org.vwtfafa.lockEnd.commands.UndoCommand;
 import org.vwtfafa.lockEnd.util.AsyncLogger;
 import org.vwtfafa.lockEnd.util.PaperScheduler;
+import org.vwtfafa.lockend.api.LockAction;
+import org.vwtfafa.lockend.api.LockEndApi;
 import org.vwtfafa.lockend.core.LockActions;
 import org.vwtfafa.lockend.core.LockStateManager;
 import org.vwtfafa.lockend.core.LockStateRepository;
 import org.vwtfafa.lockend.core.ScheduleSupport;
-import org.vwtfafa.lockend.api.LockAction;
-import org.vwtfafa.lockend.api.LockEndApi;
+import org.vwtfafa.lockend.core.UndoTracker;
+import org.vwtfafa.lockend.core.api.SharedLockEndApiProvider;
 
 import java.io.File;
 import java.io.IOException;
@@ -46,6 +49,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.logging.Level;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -93,7 +97,7 @@ public final class LockEnd extends JavaPlugin implements Listener {
     private final AtomicBoolean statsFlushQueued = new AtomicBoolean();
     private volatile boolean shuttingDown;
     private PaperScheduler paperScheduler;
-    private BukkitContext fastStatsContext;
+    private FastStatsContext fastStatsContext;
 
     // Cached chart/report settings so async consumers never touch the config.
     private volatile String languageTag = "en";
@@ -106,6 +110,7 @@ public final class LockEnd extends JavaPlugin implements Listener {
     private volatile WhitelistChecker whitelistChecker;
     private SoundEffectPlayer soundPlayer;
     private LockHistoryCommand historyCommand;
+    private final UndoTracker undoTracker = new UndoTracker();
     private UndoCommand undoCommand;
     private ConfigValidatorCommand configValidatorCommand;
     private volatile AsyncLogger asyncLogger;
@@ -200,10 +205,11 @@ public final class LockEnd extends JavaPlugin implements Listener {
         }
 
         ErrorTracker errorTracker = ErrorTracker.contextAware();
-        fastStatsContext = new BukkitContext.Factory(this, token)
+        fastStatsContext = FastStatsBukkit.builder(this)
+                .token(token)
                 .errorTrackerService(errorTracker)
                 .metrics(Metrics.Factory::create)
-                .create();
+                .build();
         fastStatsContext.ready();
         getLogger().info("FastStats metrics and error tracking enabled.");
     }
@@ -272,7 +278,7 @@ public final class LockEnd extends JavaPlugin implements Listener {
 
         // The shared 4.x surface is backed by the same runtime state manager,
         // so both APIs always observe the same state, reason and changes.
-        LockEndApi sharedProvider = new SharedEndLockApiProvider(lockStateManager, this::getLockReason);
+        LockEndApi sharedProvider = new SharedLockEndApiProvider(lockStateManager, this::getLockReason);
         getServer().getServicesManager().register(
                 LockEndApi.class, sharedProvider, this, ServicePriority.Normal);
         sharedApiProvider = sharedProvider;
@@ -294,9 +300,21 @@ public final class LockEnd extends JavaPlugin implements Listener {
         // Flip the shared runtime state and notify the shared API listeners
         // in this tick context; the Paper-side side effects run below while
         // the legacy Bukkit event is still fired last (after side effects).
-        lockStateManager.updateLocked(newLocked, triggerAction, actor, actorUuid);
+        // A misbehaving shared listener must not abort persistence, history,
+        // grace, evacuation, or the legacy Bukkit event after the flip.
         try {
-            historyCommand.recordPreviousState(previousState);
+            lockStateManager.updateLocked(newLocked, triggerAction, actor, actorUuid);
+        } catch (RuntimeException | Error failure) {
+            if (lockStateManager.isLocked() != newLocked) {
+                throw failure;
+            }
+            getLogger().log(Level.SEVERE,
+                    "Shared LockStateChangeListener failed after the lock state flipped; "
+                            + "continuing Paper side effects so persistence and evacuation stay consistent.",
+                    failure);
+        }
+        try {
+            undoTracker.recordPreviousState(previousState);
             recordStateChange(newLocked);
             persistStatsToConfig();
             lockStateRepository.save(lockStateManager.getState());
@@ -307,6 +325,7 @@ public final class LockEnd extends JavaPlugin implements Listener {
                 evacuation.cancel();
                 gracePeriodTask.cancel();
             }
+            schedules.discardIfTargetMet();
             messages.broadcastLockState(newLocked, newLocked ? "broadcast-locked" : "broadcast-unlocked", actor);
             logAction(actor, action);
             historyCommand.addEntry(actor, actorUuid, action, action, "SUCCESS", null, previousState, newLocked);
@@ -339,13 +358,13 @@ public final class LockEnd extends JavaPlugin implements Listener {
     }
 
     public boolean undoLastAction(String actor, UUID actorUuid) {
-        if (historyCommand.getLastPreviousState() == null) {
+        if (undoTracker.getLastPreviousState() == null) {
             return false;
         }
-        boolean restored = historyCommand.getLastPreviousState();
+        boolean restored = undoTracker.getLastPreviousState();
         boolean changed = changeLockState(restored, actor, "UNDO", actorUuid);
         if (changed) {
-            historyCommand.clearLastPreviousState();
+            undoTracker.clearLastPreviousState();
         }
         return changed;
     }
@@ -541,6 +560,13 @@ public final class LockEnd extends JavaPlugin implements Listener {
     }
 
     /**
+     * @return the Paper grace-period adapter used by the access gate and evacuation
+     */
+    public GracePeriodTask getGracePeriodTask() {
+        return gracePeriodTask;
+    }
+
+    /**
      * Updates and persists the default lock reason.
      */
     public void setLockReason(String reason) {
@@ -548,6 +574,15 @@ public final class LockEnd extends JavaPlugin implements Listener {
             return;
         }
         getConfig().set("lock-reasons.default", reason);
+        saveConfig();
+        lockReasonManager = new LockReasonManager(getConfig());
+    }
+
+    /**
+     * Restores the bundled default lock reason ({@code Maintenance}).
+     */
+    public void clearLockReason() {
+        getConfig().set("lock-reasons.default", "Maintenance");
         saveConfig();
         lockReasonManager = new LockReasonManager(getConfig());
     }
@@ -602,7 +637,6 @@ public final class LockEnd extends JavaPlugin implements Listener {
     public void reloadPlugin() {
         persistStatsToConfig();
         saveConfig();
-        Boolean previousUndoState = historyCommand != null ? historyCommand.getLastPreviousState() : null;
         if (historyCommand != null) {
             historyCommand.flush();
         }
@@ -612,9 +646,6 @@ public final class LockEnd extends JavaPlugin implements Listener {
         lockReasonManager = new LockReasonManager(getConfig());
         whitelistChecker = new WhitelistChecker(getConfig());
         historyCommand = new LockHistoryCommand(this);
-        if (previousUndoState != null) {
-            historyCommand.recordPreviousState(previousUndoState);
-        }
         rateLimitSeconds = getConfig().getInt("logging.rate-limit-seconds", 5);
         refreshCachedConfig();
         configureAsyncLogger();

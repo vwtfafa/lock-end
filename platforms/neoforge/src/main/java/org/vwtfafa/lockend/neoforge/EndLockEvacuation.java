@@ -1,5 +1,8 @@
 package org.vwtfafa.lockend.neoforge;
 
+import org.vwtfafa.lockend.core.PlayerEvacuationHandler;
+import org.vwtfafa.lockend.core.config.ModEndLockConfig;
+
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -8,7 +11,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
@@ -34,43 +36,51 @@ import java.util.UUID;
  * <p>The mods run on the single server thread, so synchronous teleports
  * replace Paper's async scheduler plumbing; the semantics stay identical.</p>
  */
-final class EndLockEvacuation {
+final class EndLockEvacuation implements PlayerEvacuationHandler {
 
     private static final long PREVIEW_VALIDITY_NANOS = Duration.ofSeconds(30).toNanos();
 
     private final LockEndNeoForgeMod mod;
     private final Map<String, PendingPreview> pendingPreviews = new HashMap<>();
     private int pendingEvacuationSeconds = -1;
+    private boolean waitingForGrace;
 
     EndLockEvacuation(LockEndNeoForgeMod mod) {
         this.mod = mod;
     }
 
+    @Override
+    public void evacuatePlayers() {
+        schedule();
+    }
+
+    @Override
+    public void cancelEvacuation() {
+        cancel();
+    }
+
     /**
      * Warns the players a new lock covers and postpones their move by the
      * configured warning time, mirroring the Paper plugin's schedule.
+     * No-ops when evacuation is disabled; waits out an active grace period
+     * before sending warnings.
      */
     void schedule() {
+        if (!mod.currentSettings().evacuationEnabled()) {
+            return;
+        }
         cancel();
         MinecraftServer server = mod.liveServer();
         if (server == null) {
             return;
         }
-        NeoForgeEndLockConfig config = mod.currentSettings();
-        long warningSeconds = config.evacuationWarningSeconds();
-        String warning = LockEndNeoForgeMod.messages().text("evacuation-warning", Map.of(
-                "%seconds%", String.valueOf(warningSeconds)));
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            ServerLevel level = player.level();
-            if (isGuarded(level) && (!config.evacuationExcludeBypass()
-                    || !canBypass(player, level))) {
-                player.sendSystemMessage(Component.literal(warning));
-            }
+        long graceRemaining = mod.graceRemainingSeconds();
+        if (graceRemaining > 0L) {
+            waitingForGrace = true;
+            pendingEvacuationSeconds = (int) Math.max(1L, graceRemaining);
+            return;
         }
-        pendingEvacuationSeconds = (int) Math.max(0L, warningSeconds);
-        if (pendingEvacuationSeconds == 0) {
-            evacuateAutomatically();
-        }
+        beginWarningCountdown(server);
     }
 
     /**
@@ -85,8 +95,42 @@ final class EndLockEvacuation {
             pendingEvacuationSeconds--;
             return;
         }
+        if (waitingForGrace) {
+            waitingForGrace = false;
+            MinecraftServer server = mod.liveServer();
+            if (server == null || !mod.currentSettings().evacuationEnabled()) {
+                pendingEvacuationSeconds = -1;
+                return;
+            }
+            if (mod.graceRemainingSeconds() > 0L) {
+                waitingForGrace = true;
+                pendingEvacuationSeconds = (int) Math.max(1L, mod.graceRemainingSeconds());
+                return;
+            }
+            beginWarningCountdown(server);
+            return;
+        }
         pendingEvacuationSeconds = -1;
         evacuateAutomatically();
+    }
+
+    private void beginWarningCountdown(MinecraftServer server) {
+        ModEndLockConfig config = mod.currentSettings();
+        long warningSeconds = config.evacuationWarningSeconds();
+        String warning = LockEndNeoForgeMod.messages().text("evacuation-warning", Map.of(
+                "%seconds%", String.valueOf(warningSeconds)));
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            ServerLevel level = player.level();
+            if (isGuarded(level) && (!config.evacuationExcludeBypass()
+                    || !canBypass(player, level))) {
+                player.sendSystemMessage(Component.literal(warning));
+            }
+        }
+        pendingEvacuationSeconds = (int) Math.max(0L, warningSeconds);
+        if (pendingEvacuationSeconds == 0) {
+            pendingEvacuationSeconds = -1;
+            evacuateAutomatically();
+        }
     }
 
     /**
@@ -94,6 +138,7 @@ final class EndLockEvacuation {
      */
     void cancel() {
         pendingEvacuationSeconds = -1;
+        waitingForGrace = false;
     }
 
     /**
@@ -319,14 +364,7 @@ final class EndLockEvacuation {
     }
 
     private boolean canBypass(ServerPlayer player, ServerLevel level) {
-        String worldKey = level.dimension().identifier().toString();
-        return mod.currentSettings().bypassChecker().canBypass(
-                player.getName().getString(), player.getUUID(), worldKey,
-                () -> guardPermission(player));
-    }
-
-    private boolean guardPermission(ServerPlayer player) {
-        return player.permissions().hasPermission(Permissions.COMMANDS_ADMIN);
+        return mod.canBypass(player, level);
     }
 
     private ServerLevel resolveTargetWorld(MinecraftServer server) {

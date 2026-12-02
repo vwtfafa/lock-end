@@ -2,10 +2,12 @@ package org.vwtfafa.lockend.neoforge;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.level.Level;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -15,24 +17,34 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import dev.faststats.ErrorTracker;
+import dev.faststats.FastStatsContext;
 import dev.faststats.Metrics;
-import dev.faststats.neoforge.NeoForgeContext;
+import dev.faststats.neoforge.FastStatsNeoForge;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.vwtfafa.lockend.api.LockAction;
+import org.vwtfafa.lockend.api.LockEndApi;
 import org.vwtfafa.lockend.core.GracePeriod;
 import org.vwtfafa.lockend.core.LockScheduler;
 import org.vwtfafa.lockend.core.LockStateManager;
 import org.vwtfafa.lockend.core.PersistedSchedule;
 import org.vwtfafa.lockend.core.ScheduleSupport;
 import org.vwtfafa.lockend.core.UndoTracker;
+import org.vwtfafa.lockend.core.api.SharedLockEndApiProvider;
 import org.vwtfafa.lockend.core.audit.AttemptRateLimiter;
 import org.vwtfafa.lockend.core.audit.AuditLogWriter;
+import org.vwtfafa.lockend.core.config.ModEndLockConfig;
 import org.vwtfafa.lockend.core.history.HistoryBuffer;
 import org.vwtfafa.lockend.core.history.HistoryEntry;
+import org.vwtfafa.lockend.core.json.JsonHistoryStore;
+import org.vwtfafa.lockend.core.json.JsonLockStateRepository;
+import org.vwtfafa.lockend.core.json.JsonMessageOverrides;
+import org.vwtfafa.lockend.core.json.JsonScheduleRepository;
+import org.vwtfafa.lockend.core.json.JsonStatsStore;
 import org.vwtfafa.lockend.core.messages.ModMessages;
 import org.vwtfafa.lockend.core.stats.LockStatistics;
 
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -100,14 +112,20 @@ public class LockEndNeoForgeMod {
 
     private static final ModMessages MESSAGES = new ModMessages();
 
+    /**
+     * Shared 4.x API surface published after init and cleared on server stop.
+     * Consumers must call {@link #getApi()} only while a server is running.
+     */
+    private static volatile LockEndApi sharedApi;
+
     private Path configDirectory;
     private LockStateManager state;
     private JsonLockStateRepository repository;
-    private NeoForgeEndLockConfig config;
+    private volatile ModEndLockConfig config;
     private EndLockGuard guard;
     private JsonScheduleRepository scheduleRepository;
     private LockScheduler scheduler;
-    private NeoForgeContext fastStatsContext;
+    private FastStatsContext fastStatsContext;
     private volatile MinecraftServer liveServer;
     private int scheduleTickOffset;
 
@@ -131,22 +149,23 @@ public class LockEndNeoForgeMod {
      */
     public LockEndNeoForgeMod() {
         configDirectory = FMLPaths.CONFIGDIR.get();
-        config = NeoForgeEndLockConfig.load(configDirectory);
+        config = ModEndLockConfig.load(configDirectory);
         repository = new JsonLockStateRepository(configDirectory);
 
-        JsonMessageOverrides.writeDefaultsIfMissing(configDirectory, MESSAGES);
-        MESSAGES.setOverrides(JsonMessageOverrides.load(configDirectory));
+        JsonMessageOverrides.writeDefaultsIfMissing(configDirectory, MESSAGES, LOGGER);
+        MESSAGES.setLanguage(config.language());
+        MESSAGES.setOverrides(JsonMessageOverrides.load(configDirectory, LOGGER));
 
         state = new LockStateManager(false).loadFromPersistence(repository);
         state.setReasonSupplier(config::lockReason);
 
         stats = new LockStatistics(config.statsEnabled());
-        statsStore = new JsonStatsStore(configDirectory);
+        statsStore = new JsonStatsStore(configDirectory, LOGGER);
         JsonStatsStore.StatsCounts loadedStats = statsStore.load();
         stats.loadCounts(loadedStats.lockCount(), loadedStats.unlockCount(),
                 loadedStats.blockedCount(), loadedStats.evacuatedCount());
 
-        historyStore = new JsonHistoryStore(configDirectory);
+        historyStore = new JsonHistoryStore(configDirectory, LOGGER);
         rebuildHistoryService();
 
         undoTracker = new UndoTracker();
@@ -165,7 +184,6 @@ public class LockEndNeoForgeMod {
         scheduler = new LockScheduler(new SchedulerCallbacks(), Clock.systemDefaultZone());
         applyScheduleSettings();
         restorePersistedSchedule();
-        fastStatsContext = createFastStatsContext();
 
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(this::onTravelToDimension);
@@ -173,21 +191,56 @@ public class LockEndNeoForgeMod {
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
         NeoForge.EVENT_BUS.addListener(this::onServerStopping);
         NeoForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
+        NeoForge.EVENT_BUS.addListener(LockEndPermissions::registerNodes);
+        configureFastStats();
+        publishSharedApi();
 
         LOGGER.info("EndLock (NeoForge) initialized; End is {}", state.isLocked() ? "LOCKED" : "unlocked");
     }
 
-    private NeoForgeContext createFastStatsContext() {
+    /**
+     * Returns the shared 4.x {@link LockEndApi} for this NeoForge installation.
+     *
+     * @return the live API provider
+     * @throws IllegalStateException if called before init or after server stop
+     */
+    public static LockEndApi getApi() {
+        LockEndApi current = sharedApi;
+        if (current == null) {
+            throw new IllegalStateException(
+                    "EndLock NeoForge API is not initialized (mod not ready or server stopped)");
+        }
+        return current;
+    }
+
+    private void publishSharedApi() {
+        sharedApi = new SharedLockEndApiProvider(state, () -> config.lockReason());
+    }
+
+    private static void clearSharedApi() {
+        sharedApi = null;
+    }
+
+    /**
+     * Creates the dedicated-server FastStats context. Physical clients are
+     * skipped so a client install never submits metrics or error reports.
+     */
+    private void configureFastStats() {
+        if (!FMLEnvironment.getDist().isDedicatedServer()) {
+            return;
+        }
         String token = System.getenv(FASTSTATS_TOKEN_ENV);
         if (token == null || token.isBlank()) {
             token = FASTSTATS_PUBLIC_TOKEN;
         }
 
         ErrorTracker errorTracker = ErrorTracker.contextAware();
-        return new NeoForgeContext.Factory("lockend", token)
+        fastStatsContext = FastStatsNeoForge.builder("lockend")
+                .token(token)
                 .errorTrackerService(errorTracker)
                 .metrics(Metrics.Factory::create)
-                .create();
+                .build();
+        LOGGER.info("FastStats metrics and error tracking enabled.");
     }
 
     /**
@@ -273,12 +326,12 @@ public class LockEndNeoForgeMod {
     private void onServerStarted(ServerStartedEvent event) {
         MinecraftServer server = event.getServer();
         liveServer = server;
+        // Re-publish after a previous server stop cleared the static.
+        if (sharedApi == null) {
+            publishSharedApi();
+        }
         if (state.isLocked() && config.evacuationEnabled() && !evacuation.isPending()) {
             evacuation.schedule();
-        }
-        if (fastStatsContext != null) {
-            fastStatsContext.ready();
-            LOGGER.info("FastStats metrics and error tracking enabled.");
         }
     }
 
@@ -290,16 +343,14 @@ public class LockEndNeoForgeMod {
      * @param event the server stopping event
      */
     private void onServerStopping(ServerStoppingEvent event) {
-        repository.save(state.getState());
+        persistLockState();
         persistRuntimeSchedule();
         history.flush();
         saveStats();
         evacuation.shutdown();
         audit.shutdown();
-        if (fastStatsContext != null) {
-            fastStatsContext.shutdown();
-        }
         liveServer = null;
+        clearSharedApi();
     }
 
     /**
@@ -375,6 +426,13 @@ public class LockEndNeoForgeMod {
     }
 
     /**
+     * @return {@code true} when the player may bypass the End lock for the level
+     */
+    boolean canBypass(ServerPlayer player, ServerLevel level) {
+        return guard.canBypass(player, level.dimension());
+    }
+
+    /**
      * @return the evacuation service (warnings, preview/execute command)
      */
     EndLockEvacuation evacuation() {
@@ -402,11 +460,23 @@ public class LockEndNeoForgeMod {
         if (previousState == lock) {
             return false;
         }
-        state.updateLocked(lock, action, actor, actorUuid);
+        // A misbehaving shared listener must not abort persistence, history,
+        // undo recording, or grace/evacuation after the state flip. Skip the
+        // follow-up work only when the flip itself did not happen.
+        try {
+            state.updateLocked(lock, action, actor, actorUuid);
+        } catch (RuntimeException | Error failure) {
+            if (state.isLocked() != lock) {
+                throw failure;
+            }
+            LOGGER.error("Shared LockStateChangeListener failed after the lock state flipped; "
+                    + "continuing NeoForge side effects so persistence and evacuation stay consistent.",
+                    failure);
+        }
         undoTracker.recordPreviousState(previousState);
         stats.recordStateChange(lock);
         saveStatsIfChanged();
-        repository.save(state.getState());
+        persistLockState();
         broadcastLockState(lock, actor);
         logAction(actionName, actor);
         history.addEntry(actor, actorUuid, actionName, actionName, "SUCCESS",
@@ -419,6 +489,14 @@ public class LockEndNeoForgeMod {
             evacuation.cancel();
         }
         return true;
+    }
+
+    private void persistLockState() {
+        try {
+            repository.save(state.getState());
+        } catch (UncheckedIOException exception) {
+            LOGGER.warn("Could not persist the Lock-End lock state; it may not survive a restart.", exception);
+        }
     }
 
     /**
@@ -644,8 +722,15 @@ public class LockEndNeoForgeMod {
     /**
      * @return the currently active settings
      */
-    NeoForgeEndLockConfig currentSettings() {
+    ModEndLockConfig currentSettings() {
         return config;
+    }
+
+    /**
+     * @return seconds left in the grace window, or {@code 0} when inactive
+     */
+    long graceRemainingSeconds() {
+        return gracePeriod.remainingSeconds();
     }
 
     /**
@@ -675,7 +760,8 @@ public class LockEndNeoForgeMod {
      * no record is lost by the rebuild.
      */
     private void refreshRuntimeServices() {
-        MESSAGES.setOverrides(JsonMessageOverrides.load(configDirectory));
+        MESSAGES.setLanguage(config.language());
+        MESSAGES.setOverrides(JsonMessageOverrides.load(configDirectory, LOGGER));
         stats.setEnabled(config.statsEnabled());
         attemptRateLimiter.setRateLimitSeconds(config.logRateLimitSeconds());
         soundEffects.loadFrom(config);

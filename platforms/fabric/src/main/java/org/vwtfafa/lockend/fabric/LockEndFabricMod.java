@@ -1,5 +1,6 @@
 package org.vwtfafa.lockend.fabric;
 
+import net.fabricmc.api.EnvType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
@@ -10,27 +11,38 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.world.level.Level;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 import dev.faststats.ErrorTracker;
+import dev.faststats.FastStatsContext;
 import dev.faststats.Metrics;
-import dev.faststats.fabric.FabricContext;
+import dev.faststats.fabric.FastStatsFabric;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.vwtfafa.lockend.api.LockAction;
+import org.vwtfafa.lockend.api.LockEndApi;
 import org.vwtfafa.lockend.core.GracePeriod;
 import org.vwtfafa.lockend.core.LockScheduler;
 import org.vwtfafa.lockend.core.LockStateManager;
 import org.vwtfafa.lockend.core.PersistedSchedule;
 import org.vwtfafa.lockend.core.ScheduleSupport;
 import org.vwtfafa.lockend.core.UndoTracker;
+import org.vwtfafa.lockend.core.api.SharedLockEndApiProvider;
 import org.vwtfafa.lockend.core.audit.AttemptRateLimiter;
 import org.vwtfafa.lockend.core.audit.AuditLogWriter;
+import org.vwtfafa.lockend.core.config.ModEndLockConfig;
 import org.vwtfafa.lockend.core.history.HistoryBuffer;
 import org.vwtfafa.lockend.core.history.HistoryEntry;
+import org.vwtfafa.lockend.core.json.JsonHistoryStore;
+import org.vwtfafa.lockend.core.json.JsonLockStateRepository;
+import org.vwtfafa.lockend.core.json.JsonMessageOverrides;
+import org.vwtfafa.lockend.core.json.JsonScheduleRepository;
+import org.vwtfafa.lockend.core.json.JsonStatsStore;
 import org.vwtfafa.lockend.core.messages.ModMessages;
 import org.vwtfafa.lockend.core.stats.LockStatistics;
 
+import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -97,14 +109,20 @@ public class LockEndFabricMod implements ModInitializer {
 
     private static final ModMessages MESSAGES = new ModMessages();
 
+    /**
+     * Shared 4.x API surface published after init and cleared on server stop.
+     * Consumers must call {@link #getApi()} only while a server is running.
+     */
+    private static volatile LockEndApi sharedApi;
+
     private Path configDirectory;
     private LockStateManager state;
     private JsonLockStateRepository repository;
-    private FabricEndLockConfig config;
+    private volatile ModEndLockConfig config;
     private EndLockGuard guard;
     private JsonScheduleRepository scheduleRepository;
     private LockScheduler scheduler;
-    private FabricContext fastStatsContext;
+    private FastStatsContext fastStatsContext;
     private volatile MinecraftServer liveServer;
     private int scheduleTickOffset;
 
@@ -124,22 +142,23 @@ public class LockEndFabricMod implements ModInitializer {
     @Override
     public void onInitialize() {
         configDirectory = FabricLoader.getInstance().getConfigDir();
-        config = FabricEndLockConfig.load(configDirectory);
+        config = ModEndLockConfig.load(configDirectory);
         repository = new JsonLockStateRepository(configDirectory);
 
-        JsonMessageOverrides.writeDefaultsIfMissing(configDirectory, MESSAGES);
-        MESSAGES.setOverrides(JsonMessageOverrides.load(configDirectory));
+        JsonMessageOverrides.writeDefaultsIfMissing(configDirectory, MESSAGES, LOGGER);
+        MESSAGES.setLanguage(config.language());
+        MESSAGES.setOverrides(JsonMessageOverrides.load(configDirectory, LOGGER));
 
         state = new LockStateManager(false).loadFromPersistence(repository);
         state.setReasonSupplier(config::lockReason);
 
         stats = new LockStatistics(config.statsEnabled());
-        statsStore = new JsonStatsStore(configDirectory);
+        statsStore = new JsonStatsStore(configDirectory, LOGGER);
         JsonStatsStore.StatsCounts loadedStats = statsStore.load();
         stats.loadCounts(loadedStats.lockCount(), loadedStats.unlockCount(),
                 loadedStats.blockedCount(), loadedStats.evacuatedCount());
 
-        historyStore = new JsonHistoryStore(configDirectory);
+        historyStore = new JsonHistoryStore(configDirectory, LOGGER);
         rebuildHistoryService();
 
         undoTracker = new UndoTracker();
@@ -163,9 +182,33 @@ public class LockEndFabricMod implements ModInitializer {
         registerDimensionHooks();
         registerJoinHook();
         registerCommands();
+        publishSharedApi();
         configureFastStats();
 
         LOGGER.info("EndLock (Fabric) initialized; End is {}", state.isLocked() ? "LOCKED" : "unlocked");
+    }
+
+    /**
+     * Returns the shared 4.x {@link LockEndApi} for this Fabric installation.
+     *
+     * @return the live API provider
+     * @throws IllegalStateException if called before init or after server stop
+     */
+    public static LockEndApi getApi() {
+        LockEndApi current = sharedApi;
+        if (current == null) {
+            throw new IllegalStateException(
+                    "EndLock Fabric API is not initialized (mod not ready or server stopped)");
+        }
+        return current;
+    }
+
+    private void publishSharedApi() {
+        sharedApi = new SharedLockEndApiProvider(state, () -> config.lockReason());
+    }
+
+    private static void clearSharedApi() {
+        sharedApi = null;
     }
 
     /**
@@ -204,17 +247,26 @@ public class LockEndFabricMod implements ModInitializer {
         audit.initialize(config.loggingEnabled() ? logFile : null);
     }
 
+    /**
+     * Creates the dedicated-server FastStats context. Physical clients are
+     * skipped so a client install never submits metrics or error reports.
+     */
     private void configureFastStats() {
+        if (FabricLoader.getInstance().getEnvironmentType() != EnvType.SERVER) {
+            return;
+        }
         String token = System.getenv(FASTSTATS_TOKEN_ENV);
         if (token == null || token.isBlank()) {
             token = FASTSTATS_PUBLIC_TOKEN;
         }
 
         ErrorTracker errorTracker = ErrorTracker.contextAware();
-        fastStatsContext = new FabricContext.Factory("lock-end", token)
+        fastStatsContext = FastStatsFabric.builder("lock-end")
+                .token(token)
                 .errorTrackerService(errorTracker)
                 .metrics(Metrics.Factory::create)
-                .create();
+                .build();
+        LOGGER.info("FastStats metrics and error tracking enabled.");
     }
 
     /**
@@ -226,28 +278,26 @@ public class LockEndFabricMod implements ModInitializer {
             liveServer = server;
             guard.attachServer(server);
             guard.handleServerStarted();
+            // Re-publish after a previous server stop cleared the static.
+            if (sharedApi == null) {
+                publishSharedApi();
+            }
             // Boot safety net for a persisted active lock: schedule the
             // evacuation pass the same way the Paper plugin re-arms it on
             // a join into the locked End.
             if (state.isLocked() && config.evacuationEnabled() && !evacuation.isPending()) {
                 evacuation.schedule();
             }
-            if (fastStatsContext != null) {
-                fastStatsContext.ready();
-                LOGGER.info("FastStats metrics and error tracking enabled.");
-            }
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-            repository.save(state.getState());
+            persistLockState();
             persistRuntimeSchedule();
             history.flush();
             saveStats();
             evacuation.shutdown();
             audit.shutdown();
-            if (fastStatsContext != null) {
-                fastStatsContext.shutdown();
-            }
             liveServer = null;
+            clearSharedApi();
         });
     }
 
@@ -361,6 +411,13 @@ public class LockEndFabricMod implements ModInitializer {
     }
 
     /**
+     * @return {@code true} when the player may bypass the End lock for the level
+     */
+    boolean canBypass(ServerPlayer player, ServerLevel level) {
+        return guard.canBypass(player, level);
+    }
+
+    /**
      * @return the evacuation service (warnings, preview/execute command)
      */
     EndLockEvacuation evacuation() {
@@ -387,11 +444,23 @@ public class LockEndFabricMod implements ModInitializer {
         if (previousState == lock) {
             return false;
         }
-        state.updateLocked(lock, action, actor, actorUuid);
+        // A misbehaving shared listener must not abort persistence, history,
+        // or grace/evacuation after the state flip. Skip the follow-up work
+        // only when the flip itself did not happen.
+        try {
+            state.updateLocked(lock, action, actor, actorUuid);
+        } catch (RuntimeException | Error failure) {
+            if (state.isLocked() != lock) {
+                throw failure;
+            }
+            LOGGER.error("Shared LockStateChangeListener failed after the lock state flipped; "
+                    + "continuing Fabric side effects so persistence and evacuation stay consistent.",
+                    failure);
+        }
         undoTracker.recordPreviousState(previousState);
         stats.recordStateChange(lock);
         saveStatsIfChanged();
-        repository.save(state.getState());
+        persistLockState();
         broadcastLockState(lock, actor);
         logAction(actionName, actor);
         history.addEntry(actor, actorUuid, actionName, actionName, "SUCCESS",
@@ -406,6 +475,14 @@ public class LockEndFabricMod implements ModInitializer {
             evacuation.cancel();
         }
         return true;
+    }
+
+    private void persistLockState() {
+        try {
+            repository.save(state.getState());
+        } catch (UncheckedIOException exception) {
+            LOGGER.warn("Could not persist the Lock-End lock state; it may not survive a restart.", exception);
+        }
     }
 
     /**
@@ -631,8 +708,15 @@ public class LockEndFabricMod implements ModInitializer {
     /**
      * @return the currently active settings
      */
-    FabricEndLockConfig currentSettings() {
+    ModEndLockConfig currentSettings() {
         return config;
+    }
+
+    /**
+     * @return seconds left in the grace window, or {@code 0} when inactive
+     */
+    long graceRemainingSeconds() {
+        return gracePeriod.remainingSeconds();
     }
 
     /**
@@ -662,7 +746,8 @@ public class LockEndFabricMod implements ModInitializer {
      * no record is lost by the rebuild.
      */
     private void refreshRuntimeServices() {
-        MESSAGES.setOverrides(JsonMessageOverrides.load(configDirectory));
+        MESSAGES.setLanguage(config.language());
+        MESSAGES.setOverrides(JsonMessageOverrides.load(configDirectory, LOGGER));
         stats.setEnabled(config.statsEnabled());
         attemptRateLimiter.setRateLimitSeconds(config.logRateLimitSeconds());
         soundEffects.loadFrom(config);

@@ -7,20 +7,38 @@ Paper/Folia plugin, Fabric and NeoForge mods, and a limited vanilla datapack.
 [![FastStats downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Ffaststats.dev%2Fapi%2Fshields%2Flock-end%3Fmetric%3Ddownloads)](https://faststats.dev/project/lock-end)
 [![FastStats online players](https://img.shields.io/endpoint?url=https%3A%2F%2Ffaststats.dev%2Fapi%2Fshields%2Flock-end%3Fmetric%3Donline_players)](https://faststats.dev/project/lock-end)
 
-[![FastStats Client](https://img.shields.io/badge/Client-7%20%28%2B100%25%29-brightgreen)](https://faststats.dev/embed/32f0e494-2943-4fb5-83c0-34d653ca0dd4)
-
 ## Platforms
 
 | Platform | Target | Artifact | Status |
 |---|---|---|---|
 | Paper / Folia | Minecraft 26.3 | `lock-end-<version>.jar` | Production baseline |
 | Fabric | Minecraft 26.3 | `lock-end-fabric-<version>.jar` | Singleplayer verified; CI smoke-tested |
-| NeoForge | Minecraft 26.3 | `lock-end-neoforge-<version>.jar` | Dev-server smoke-tested; in-game verification pending |
-| Vanilla datapack | Vanilla | `lock-end-datapack-<version>.zip` | Limited feature set |
+| NeoForge | Minecraft 26.3 | `lock-end-neoforge-<version>.jar` | Singleplayer verified; client joined a Paper server |
+| Vanilla datapack | Vanilla | `lock-end-datapack-<version>.zip` | Limited feature set; in-game verification pending |
 
 Forge is not currently supported. The datapack cannot prevent travel before it
 happens; use a mod or plugin for stronger enforcement. See the
 [datapack notes](datapack/README.md) for the vanilla limitations.
+
+### Platform limitations (End entry / respawn)
+
+| Capability | Paper / Folia | Fabric | NeoForge |
+|---|---|---|---|
+| End gateway blocking (`end.block-end-gateway`) | Yes | No (Paper-only) | No (Paper-only) |
+| Hard respawn redirect out of the End | Yes | No (Paper-only) | No (Paper-only) |
+| Entry enforcement | Pre-cancel events | Arrival-bounce + tick scan (no pre-cancel API) | `EntityTravelToDimensionEvent` pre-travel veto |
+
+Shared 4.x API access: Paper via Bukkit `ServicesManager`; Fabric via
+`LockEndFabricMod.getApi()`; NeoForge via `LockEndNeoForgeMod.getApi()`
+(see [docs/api/shared-api.md](docs/api/shared-api.md)).
+
+### Verification backlog
+
+Remaining in-game / live checks (do not treat as already verified):
+
+- Folia player-driven paths (travel, respawn, evacuation, join/grace, player
+  commands) with a live player
+- Datapack in-game vanilla verification
 
 ## Features
 
@@ -30,6 +48,12 @@ happens; use a mod or plugin for stronger enforcement. See the
 - Set a lock reason and optionally warn or evacuate players already in the End.
 - Paper/Folia adds history, undo, permissions, placeholders, and the public
   read-only plugin API.
+- Fabric and NeoForge expose the shared `LockEndApi`; NeoForge also registers
+  named permission nodes (`lockend.admin|reload|toggle|history|undo`).
+- Fabric optionally integrates with [Mod Menu](https://modrinth.com/mod/modmenu)
+  (links, icon, info screen). NeoForge registers a Mods-list Config button
+  for the same info screen. Neither edits `config/lock-end.json` in-game;
+  use `/endlock` / the JSON file. Mod Menu and Catalogue are not required.
 
 Platform commands and capabilities vary. `/endlock lock`, `/endlock unlock`,
 and `/endlock status` are available on the Paper plugin and both mods. The
@@ -46,16 +70,19 @@ reload the world/server.
 Paper/Folia targets Minecraft 26.3 and Java 25. Fabric and NeoForge target
 Minecraft 26.3. See the platform notes above for current verification status.
 The client-optional label means clients do not need the mod to join a
-multiplayer server. Fabric is verified in singleplayer; NeoForge client-side
-loading is not yet verified. Multiplayer End locking is enforced server-side.
+multiplayer server. Fabric and NeoForge are verified in singleplayer.
+NeoForge also joined a Paper 26.3 server. Multiplayer End locking is enforced
+server-side.
 
 ## Metrics
 
 FastStats metrics and context-aware error reports are enabled on Paper/Folia,
-Fabric, and NeoForge. Set `LOCKEND_FASTSTATS_TOKEN` in the server environment
-to override the bundled public project token. Reports may include platform
-details and error messages or stack traces. Paper/Folia also retains bStats for
-the initial releases; bStats can be disabled in its global configuration.
+Fabric, and NeoForge. The Fabric and NeoForge adapters configure FastStats on
+dedicated servers only; physical clients stay uninstrumented. Set
+`LOCKEND_FASTSTATS_TOKEN` in the server environment to override the bundled
+public project token. Reports may include platform details and error messages
+or stack traces. Paper/Folia also retains bStats for the initial releases;
+bStats can be disabled in its global configuration.
 
 ## Build from source
 
@@ -70,6 +97,9 @@ The build produces platform artifacts in the corresponding module's
 
 ## Links
 
+- [Shared 4.x API](docs/api/shared-api.md)
+- [3.1 API contract](docs/3.1-api-contract.md)
+- [3.1 integration guide](docs/3.1-integration-guide.md)
 - [Releases](https://github.com/vwtfafa/lock-end/releases)
 - [Issues and support](https://github.com/vwtfafa/lock-end/issues)
 - [License](LICENSE) (MIT)

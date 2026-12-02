@@ -214,6 +214,7 @@ final class EndLockGuard {
             LockEndFabricMod.LOGGER.info("Bounced {} out of the locked End (late arrival scan)",
                     player.getName().getString());
             bounceArrival(player);
+            reportAttempt(player, "unknown", "LATE_SCAN");
         }
     }
 
@@ -237,14 +238,14 @@ final class EndLockGuard {
         LockEndFabricMod.LOGGER.info("Bounced {} out of the locked End (arrived from {})",
                 player.getName().getString(), origin.dimension().identifier());
         bounceArrival(player);
-        reportAttempt(player, origin);
+        reportAttempt(player, origin.dimension().identifier().toString(), "ARRIVAL");
     }
 
-    private void reportAttempt(ServerPlayer player, ServerLevel origin) {
+    private void reportAttempt(ServerPlayer player, String originWorld, String method) {
         BlockedAttemptReporter reporter = blockedAttemptReporter;
         if (reporter != null) {
             reporter.reportBlockedAttempt(player.getName().getString(), player.getUUID(),
-                    origin.dimension().identifier().toString(), "ARRIVAL");
+                    originWorld, method);
         }
     }
 
@@ -259,7 +260,10 @@ final class EndLockGuard {
      * @param destination the level the entity arrived in
      */
     void onEntityLevelChange(Entity original, Entity moved, ServerLevel origin, ServerLevel destination) {
-        if (!state.isLocked() || !blockEntities || !isEntryAttempt(origin, destination)) {
+        // Mirror Paper EndAccessGate.checkEntity: allow entities during grace
+        // so mounts, items and projectiles can leave with residents.
+        if (!state.isLocked() || !blockEntities || gracePeriod.isActive()
+                || !isEntryAttempt(origin, destination)) {
             return;
         }
         LockEndFabricMod.LOGGER.info("Bounced entity {} out of the locked End (arrived from {})",
@@ -267,7 +271,12 @@ final class EndLockGuard {
         bounceEntity(moved);
     }
 
-    private boolean canBypass(ServerPlayer player, ServerLevel destination) {
+    /**
+     * Shared bypass check for the guard and evacuation so a player who may
+     * enter with {@code lock-end:whitelist.bypass} is not evacuated while
+     * {@code evacuation.exclude-bypass} is true.
+     */
+    boolean canBypass(ServerPlayer player, ServerLevel destination) {
         String worldKey = destination.dimension().identifier().toString();
         Identifier worldPermission = Identifier.fromNamespaceAndPath(
                 "lock-end", "bypass.world." + worldKey.replace(':', '.'));

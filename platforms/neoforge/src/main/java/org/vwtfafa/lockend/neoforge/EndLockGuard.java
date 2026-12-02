@@ -7,6 +7,7 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
+import net.neoforged.neoforge.server.permission.PermissionAPI;
 import org.vwtfafa.lockend.core.EndDimensionScope;
 import org.vwtfafa.lockend.core.GracePeriod;
 import org.vwtfafa.lockend.core.LockBypassChecker;
@@ -168,6 +169,11 @@ final class EndLockGuard {
             LockEndNeoForgeMod.LOGGER.info("Blocked {} from entering the locked End",
                     player.getName().getString());
         } else if (blockEntities) {
+            // Mirror Paper EndAccessGate.checkEntity: allow entities during
+            // grace so mounts, items and projectiles can leave with residents.
+            if (gracePeriod.isActive()) {
+                return;
+            }
             event.setCanceled(true);
             LockEndNeoForgeMod.LOGGER.info("Blocked entity {} from entering the locked End",
                     traveler.getName().getString());
@@ -182,12 +188,18 @@ final class EndLockGuard {
         }
     }
 
-    private boolean canBypass(ServerPlayer player, ResourceKey<Level> destination) {
+    /**
+     * Shared bypass check for the guard and evacuation so permission and
+     * list bypass stay consistent with {@code evacuation.exclude-bypass}.
+     */
+    boolean canBypass(ServerPlayer player, ResourceKey<Level> destination) {
         return bypassChecker.canBypass(
                 player.getName().getString(),
                 player.getUUID(),
                 destination.identifier().toString(),
-                () -> player.permissions().hasPermission(Permissions.COMMANDS_ADMIN));
+                () -> player.permissions().hasPermission(Permissions.COMMANDS_ADMIN)
+                        || Boolean.TRUE.equals(PermissionAPI.getPermission(
+                                player, LockEndPermissions.WHITELIST_BYPASS)));
     }
 
     private static String dimensionKey(Level level) {

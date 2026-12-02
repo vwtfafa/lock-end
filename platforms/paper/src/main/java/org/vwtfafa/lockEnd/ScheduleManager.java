@@ -15,8 +15,13 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Owns the scheduled lock/unlock action: persistence, countdown, preview
- * notifications and execution.
+ * Paper-specific scheduled lock/unlock owner: persistence in {@code config.yml},
+ * countdown, preview notifications and execution through the Folia-safe
+ * {@link org.vwtfafa.lockEnd.util.PaperScheduler}.
+ *
+ * <p>Fabric and NeoForge use the shared {@code LockScheduler} instead.
+ * Unifying Paper onto {@code LockScheduler} is deferred; this class remains
+ * the production Paper/Folia schedule path.</p>
  */
 public class ScheduleManager {
     private static final long SCHEDULE_RECHECK_TICKS = 20L * 60L;
@@ -26,6 +31,12 @@ public class ScheduleManager {
     private volatile LocalDateTime scheduledUnlockTime;
     private volatile String scheduledAction = "unlock";
     private volatile boolean schedulePaused;
+    /**
+     * True while {@link #executeDueAction()} is applying its own state change.
+     * {@code changeLockState} would otherwise treat that change as an outside
+     * match and clear the action name before the execution log is written.
+     */
+    private boolean executingDue;
     private ScheduledTask checkTask;
     private ScheduledTask countdownTask;
 
@@ -263,6 +274,9 @@ public class ScheduleManager {
      * preview, countdown and due-check tasks cleanly.
      */
     public void handleUnlocked() {
+        if (executingDue) {
+            return;
+        }
         arm();
     }
 
@@ -356,6 +370,13 @@ public class ScheduleManager {
         if (target == null || schedulePaused) {
             return;
         }
+        // Match LockScheduler.tick: drop a pending action as soon as the
+        // runtime state already matches its target, instead of waiting out
+        // the timer and no-opping at due time.
+        if (isCurrentStateMatchingTarget()) {
+            discardMatchingSchedule();
+            return;
+        }
         long remainingMillis = remainingTime(target).toMillis();
         if (remainingMillis <= 0) {
             executeDueAction();
@@ -370,11 +391,44 @@ public class ScheduleManager {
         }, delay);
     }
 
+    private boolean isCurrentStateMatchingTarget() {
+        boolean targetLocked = "lock".equals(scheduledAction);
+        return plugin.isLocked() == targetLocked;
+    }
+
+    private void discardMatchingSchedule() {
+        plugin.getLogger().info("Scheduled " + scheduledAction
+                + " discarded because the End is already in the target state.");
+        clear();
+    }
+
+    /**
+     * Clears a pending schedule immediately when a manual lock/unlock already
+     * reached the scheduled target (same contract as shared {@code LockScheduler}).
+     */
+    public void discardIfTargetMet() {
+        if (executingDue || scheduledUnlockTime == null) {
+            return;
+        }
+        if (isCurrentStateMatchingTarget()) {
+            discardMatchingSchedule();
+        }
+    }
+
     private void executeDueAction() {
-        boolean targetLocked = scheduledAction.equals("lock");
+        // Keep the name that is actually applied. A nested discard would
+        // reset scheduledAction to "unlock" before this method logs.
+        String action = scheduledAction;
+        boolean targetLocked = "lock".equals(action);
         if (plugin.isLocked() != targetLocked) {
-            plugin.changeLockState(targetLocked, "System", "SCHEDULED_" + scheduledAction.toUpperCase(Locale.ROOT));
-            plugin.getLogger().info("Scheduled " + scheduledAction + " executed.");
+            executingDue = true;
+            try {
+                plugin.changeLockState(targetLocked, "System",
+                        "SCHEDULED_" + action.toUpperCase(Locale.ROOT));
+            } finally {
+                executingDue = false;
+            }
+            plugin.getLogger().info("Scheduled " + action + " executed.");
         }
         scheduledUnlockTime = null;
         scheduledAction = "unlock";
