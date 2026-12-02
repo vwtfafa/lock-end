@@ -47,6 +47,13 @@ tasks.named("spotbugsTest") {
     enabled = false
 }
 
+// spotbugs-gradle-plugin 6.x registers no report format by default, so the
+// task would only analyse classes without writing a report. Enable the XML
+// report that CI archives (build/reports/spotbugs/main.xml).
+tasks.withType<com.github.spotbugs.snom.SpotBugsTask>().configureEach {
+    reports.maybeCreate("xml").required.set(true)
+}
+
 spotbugs {
     toolVersion.set(providers.gradleProperty("spotbugsVersion").get())
     ignoreFailures.set(false)
