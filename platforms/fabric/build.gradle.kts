@@ -1,6 +1,6 @@
 plugins {
     id("lockend.java-conventions")
-    id("net.fabricmc.fabric-loom") version "1.19.6"
+    id("net.fabricmc.fabric-loom") version "1.19.7"
     id("com.gradleup.shadow") version "9.6.1"
 }
 
