@@ -75,9 +75,10 @@ All notable changes to this project will be documented in this file.
   Paper API 263, Folia Build 6, and the dual 3.1 / 4.x API surfaces.
 
 ### Fixed
-- Fabric and NeoForge use FastStats 0.33.0's managed client/server lifecycles,
-  so leaving an integrated world does not reuse a terminated executor (issue
-  #40). Singleplayer now sends client-side FastStats metrics and error reports.
+- Fabric and NeoForge configure FastStats 0.33.0 only on dedicated servers
+  (`EnvType.SERVER` / `Dist.DEDICATED_SERVER`), so physical clients no longer
+  submit metrics or error reports; the managed lifecycle still avoids reusing
+  a terminated executor after leaving an integrated world (issue #40).
 - Paper scheduled lock/unlock logging keeps the action that was applied:
   a nested target-met discard no longer resets `scheduledAction` to
   `unlock` before the due-execution log, so a completed lock is no longer
@@ -115,9 +116,10 @@ All notable changes to this project will be documented in this file.
 - Fabric and NeoForge complete persistence, history, undo, grace, and
   evacuation when a shared `LockStateChangeListener` throws after the state
   flip (Paper parity).
-- NeoForge command gates require the vanilla admin permission for non-player
-  command sources, so `execute as` with a lower permission level no longer
-  reaches mutating `/endlock` branches.
+- NeoForge command gates resolve the player that actually issued the command
+  through the original command source, so `execute as` can no longer lend a
+  substituted admin's EndLock grant to a lower-privileged executor; non-player
+  sources still require the vanilla admin permission.
 - The Fabric and NeoForge shared API publishes lock-reason changes through
   volatile fields, so asynchronous API readers see reloads and reason commands.
 - Shared message loading treats the pre-4.1 `reason-usage` text as a generated

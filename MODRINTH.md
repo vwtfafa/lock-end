@@ -7,8 +7,6 @@ Fabric, NeoForge, and a limited vanilla datapack.
 [![FastStats downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Ffaststats.dev%2Fapi%2Fshields%2Flock-end%3Fmetric%3Ddownloads)](https://faststats.dev/project/lock-end)
 [![FastStats online players](https://img.shields.io/endpoint?url=https%3A%2F%2Ffaststats.dev%2Fapi%2Fshields%2Flock-end%3Fmetric%3Donline_players)](https://faststats.dev/project/lock-end)
 
-[![FastStats Client](https://img.shields.io/badge/Client-7%20%28%2B100%25%29-brightgreen)](https://faststats.dev/embed/32f0e494-2943-4fb5-83c0-34d653ca0dd4)
-
 [![GitHub repository](https://img.shields.io/badge/GitHub-source-black?logo=github)](https://github.com/vwtfafa/lock-end)
 
 ## Platforms
@@ -53,10 +51,12 @@ enforced server-side.
 ## Metrics
 
 FastStats metrics and context-aware error reports are enabled on Paper/Folia,
-Fabric, and NeoForge. Set `LOCKEND_FASTSTATS_TOKEN` in the server environment
-to override the bundled public token. Reports may include platform details and
-error messages or stack traces. Paper/Folia retains bStats for the initial
-releases; bStats can be disabled in its global configuration.
+Fabric, and NeoForge. The Fabric and NeoForge adapters configure FastStats on
+dedicated servers only; physical clients stay uninstrumented. Set
+`LOCKEND_FASTSTATS_TOKEN` in the server environment to override the bundled
+public token. Reports may include platform details and error messages or stack
+traces. Paper/Folia retains bStats for the initial releases; bStats can be
+disabled in its global configuration.
 
 ## Links
 
