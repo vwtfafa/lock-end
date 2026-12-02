@@ -1,5 +1,6 @@
 package org.vwtfafa.lockend.fabric;
 
+import net.fabricmc.api.EnvType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
@@ -246,8 +247,14 @@ public class LockEndFabricMod implements ModInitializer {
         audit.initialize(config.loggingEnabled() ? logFile : null);
     }
 
-    /** Creates the client- or dedicated-server-managed FastStats context. */
+    /**
+     * Creates the dedicated-server FastStats context. Physical clients are
+     * skipped so a client install never submits metrics or error reports.
+     */
     private void configureFastStats() {
+        if (FabricLoader.getInstance().getEnvironmentType() != EnvType.SERVER) {
+            return;
+        }
         String token = System.getenv(FASTSTATS_TOKEN_ENV);
         if (token == null || token.isBlank()) {
             token = FASTSTATS_PUBLIC_TOKEN;
