@@ -7,7 +7,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.level.Level;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -221,14 +220,8 @@ public class LockEndNeoForgeMod {
         sharedApi = null;
     }
 
-    /**
-     * Creates the dedicated-server FastStats context. Physical clients are
-     * skipped so a client install never submits metrics or error reports.
-     */
+    /** Creates the FastStats context for client and dedicated-server runtimes. */
     private void configureFastStats() {
-        if (!FMLEnvironment.getDist().isDedicatedServer()) {
-            return;
-        }
         String token = System.getenv(FASTSTATS_TOKEN_ENV);
         if (token == null || token.isBlank()) {
             token = FASTSTATS_PUBLIC_TOKEN;

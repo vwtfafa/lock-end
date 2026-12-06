@@ -56,7 +56,7 @@ End locking is enforced server-side.
 
 FastStats metrics and context-aware error reports are enabled on Paper/Folia,
 Fabric, and NeoForge. The Fabric and NeoForge adapters configure FastStats on
-dedicated servers only; physical clients stay uninstrumented. Set
+both client and dedicated-server runtimes, including singleplayer. Set
 `LOCKEND_FASTSTATS_TOKEN` in the server environment to override the bundled
 public token. Reports may include platform details and error messages or stack
 traces. Paper/Folia retains bStats for the initial releases; bStats can be

@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 ## [4.2.0] - Unreleased
 
 ### Changed
+- Re-enable the FastStats client context for Fabric and NeoForge, including
+  singleplayer, to test the managed lifecycle and client-side telemetry again.
 - Paper API and local Paper server target Minecraft 26.4-rc-1 (Paper API
   build 22-alpha); Fabric targets Minecraft 26.4-rc-1 with Fabric API
   0.169.1+26.4 and optional Mod Menu 22.0.0-beta.2. The 26.4 build is a
