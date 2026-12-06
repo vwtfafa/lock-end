@@ -17,11 +17,11 @@ authoritative project instruction document.
 | Product | EndLock - Paper/Folia plugin that locks access to the End dimension |
 | Main class | `org.vwtfafa.lockEnd.LockEnd` |
 | Language | Java 25 (`targetJavaVersion = 25` in `build.gradle.kts`) |
-| Server API | Paper 26.3, `io.papermc.paper:paper-api:26.3.build.273-stable` |
-| Minecraft | 26.3 (`api-version: '26.3'`, `runServer { minecraftVersion("26.3") }`) |
+| Server API | Paper 26.4-rc-1, `io.papermc.paper:paper-api:26.4-rc-1.build.22-alpha` |
+| Minecraft | Paper/Fabric 26.4-rc-1; Folia/NeoForge 26.3 (`api-version: '26.3'`) |
 | Build | Gradle 9.9.3 wrapper, Java toolchain 25 |
 | Text API | Adventure (bundled with `paper-api`), MiniMessage |
-| Platforms | Paper 26.3 and Folia 26.3 Build 6 (ALPHA; `folia-supported: true`) |
+| Platforms | Paper 26.4-rc-1 (pre-release) and Folia 26.3 Build 6 (ALPHA; `folia-supported: true`) |
 | Optional deps | PlaceholderAPI 2.12.3 (`compileOnly` + `softdepend`), bStats 3.2.1 (shaded, relocated) |
 | Quality gates | JUnit 6.1.3, Checkstyle 14.4.0, SpotBugs 4.10.5 |
 | Branch | `beta` is the active branch, remote `origin` = `vwtfafa/lock-end` |
@@ -46,7 +46,7 @@ platform contracts) exist without platform dependencies. The Paper plugin
 lives in `platforms/paper/` connected to the shared core (state, persistence
 via `ConfigLockStateRepository`, scheduling helpers, shared 4.x API service
 registration). `platforms/fabric/` is the Fabric mod adapter (Loom,
-Mojang-name mappings for MC 26.3, JSON persistence in the config dir,
+Mojang-name mappings for MC 26.4-rc-1, JSON persistence in the config dir,
 arrival-bounce plus tick-scan End guard, shared schedule/history/evacuate/
 undo/reason/reload surface under `/endlock`). `platforms/neoforge/` is the
 NeoForge adapter (NeoForge 26.3.0.103, ModDevGradle 2, mod id `lockend`,
@@ -74,10 +74,10 @@ Rules for future architecture work:
   verifiable.
 - Do not assume Forge is implemented: its adapter is deliberately deferred
   even though Forge 26.3-66.1.3 compatibility was verified.
-- The previous Paper/Folia pin-alignment follow-up is closed: the compile
-  target follows `paperApiVersion` in `gradle.properties` (Paper 26.3 Build
-  273), while CI smoke pins Paper 26.3 Build 263 and Folia 26.3 Build 6
-  (ALPHA). README and MODRINTH make no build-specific smoke claims.
+- The Paper compile target follows `paperApiVersion` in `gradle.properties`
+  (Paper 26.4-rc-1 Build 22 ALPHA). The plugin retains `api-version: 26.3`
+  for compatibility with the last verified Folia target, Folia 26.3 Build 6
+  (ALPHA); the CI server smoke remains Paper 26.3 Build 263.
 
 ---
 
@@ -87,13 +87,13 @@ Rules for future architecture work:
    Paper provides an equivalent. Fall back to Bukkit only when there is no Paper
    alternative, and say why in the commit body or code comment if it is not obvious.
 2. **Verify every API before using it.** Never guess or invent classes, methods,
-   parameters, or return types. Check the official Javadoc for the exact configured
-   Paper 26.3 version (see section 3). If you cannot verify an API, say so instead
+   parameters, or return types. Check the official Javadoc or API sources for the
+   exact configured Paper version (see section 3). If you cannot verify an API, say so instead
    of writing speculative code.
 3. **Use Adventure for all player-facing text.** `Component`, `MiniMessage`,
    `TextReplacementConfig`, `sendActionBar(Component)`. No `ChatColor`, no
    `player.sendMessage(String)`, no legacy `§` codes in bundled resources.
-4. **Target only what the build targets:** Paper/Minecraft 26.3 and Java 25. Do not
+4. **Target only what the build targets:** Paper/Fabric 26.4-rc-1 and Java 25. Do not
    use newer or older APIs "because they are nicer", and do not upgrade Paper,
    Gradle, Java, or plugins without being asked.
 5. **Paper + Folia compatibility is a feature.** Use `PaperScheduler` (or Paper's
@@ -114,17 +114,17 @@ Rules for future architecture work:
 
 ### Official sources
 
-- Paper Javadoc for the configured version: <https://jd.papermc.io/paper/26.3/>
+- Paper API source for the configured RC is available from the Paper Maven repository.
 - Paper developer docs: <https://docs.papermc.io/paper/dev/api/>
 - Adventure Javadoc: <https://jd.advntr.dev/api/latest/>
 - PaperMC repository / builds: <https://repo.papermc.io/> and <https://papermc.io/downloads/paper>
 
-### Developing against Paper 26.3
+### Developing against Paper 26.4-rc-1
 
-- Keep Paper 26.3 as the target and use its Javadocs and developer docs as the
+- Keep the configured Paper 26.4 release candidate as the compile target and use its API sources as the
   source of truth. Do not use APIs from another version based on memory or
   examples written for a different release.
-- Look for Paper 26.3 APIs that can meaningfully improve a requested feature,
+- Look for Paper APIs that can meaningfully improve a requested feature,
   especially lifecycle registration, Brigadier commands, events, and
   Paper/Folia schedulers. Prefer them when they fit the existing architecture;
   do not add an API merely to make the code look newer.
@@ -141,7 +141,7 @@ Before writing code that uses an unfamiliar, uncertain, or version-sensitive API
 1. Open the Javadoc and locate the exact class/method.
 2. Confirm the package, modifiers, parameter types, return type, and checked exceptions.
 3. Read the method description, not just the signature, to confirm behavior and threading.
-4. Check for `@Deprecated` and a `@since` tag newer than 26.3. Use the non-deprecated
+4. Check for `@Deprecated` and a `@since` tag newer than the configured target. Use the non-deprecated
    replacement if one exists.
 5. Check whether the same capability exists in `io.papermc.paper.*` before falling
    back to `org.bukkit.*`.
@@ -153,8 +153,8 @@ Before writing code that uses an unfamiliar, uncertain, or version-sensitive API
 The resolved dependency in the Gradle cache can be inspected without the website:
 
 ```powershell
-$jar = Get-ChildItem "$env:USERPROFILE\.gradle\caches\modules-2\files-2.1\io.papermc.paper\paper-api\26.3.build.273-stable" `
-    -Recurse -Filter "paper-api-26.3.build.273-stable.jar" | Select-Object -First 1
+$jar = Get-ChildItem "$env:USERPROFILE\.gradle\caches\modules-2\files-2.1\io.papermc.paper\paper-api\26.4-rc-1.build.22-alpha" `
+    -Recurse -Filter "paper-api-26.4-rc-1.build.22-alpha.jar" | Select-Object -First 1
 javap -classpath $jar.FullName org.bukkit.entity.Player
 ```
 
@@ -256,7 +256,7 @@ Rules:
 ### Local servers
 
 ```powershell
-.\gradlew.bat runServer --no-daemon   # Paper 26.3, run/
+.\gradlew.bat runServer --no-daemon   # Paper 26.4-rc-1, run/
 .\gradlew.bat runFolia --no-daemon    # Folia 26.3 Build 6 (ALPHA), run/folia/
 ```
 
@@ -268,8 +268,9 @@ at minimum:
 - locking and unlocking the End still blocks/permits travel,
 - reload and shutdown complete without exceptions.
 
-CI pins Paper 26.3 Build 263 and Folia 26.3 Build 6 (ALPHA) and runs the same smoke checks.
-Keep both green; Folia support is not theoretical.
+CI smoke-tests Paper 26.3 Build 263 and Folia 26.3 Build 6 (ALPHA); this
+preserves the known minimum-version/Folia baseline while Paper compiles against
+the 26.4 release candidate. Keep both green; Folia support is not theoretical.
 
 ---
 
@@ -387,11 +388,11 @@ as a "translation" without noting it.
 
 ## 9. Definition of done
 
-- [ ] Uses Paper API where possible; every unfamiliar API was verified in the 26.3 Javadoc.
-- [ ] Paper 26.3 APIs were evaluated for the requested behavior without upgrading
+- [ ] Uses Paper API where possible; every unfamiliar API was verified in the configured Paper API sources.
+- [ ] Configured Paper APIs were evaluated for the requested behavior without upgrading
       the configured target or adding APIs without a concrete benefit.
 - [ ] No NMS, reflection, deprecated calls, or legacy color codes introduced.
-- [ ] Java 25, Paper/Minecraft 26.3, and Folia compatibility preserved.
+- [ ] Java 25, Paper/Fabric 26.4-rc-1, and Folia 26.3 compatibility preserved.
 - [ ] Text uses Adventure components / MiniMessage.
 - [ ] New config keys have defaults, reads, and validation.
 - [ ] New message keys exist in all eight language files.

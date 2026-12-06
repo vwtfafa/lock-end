@@ -34,7 +34,7 @@ dependencies {
 
 tasks {
     runServer {
-        minecraftVersion("26.3")
+        minecraftVersion("26.4-rc-1")
     }
 
     jar {
@@ -65,7 +65,8 @@ tasks {
     }
 }
 
-// Local Folia test server, pinned to Folia 26.3 Build 6 (ALPHA) to match CI.
+// Local Folia test server remains pinned to Folia 26.3 Build 6 (ALPHA);
+// no Folia 26.4 RC build is published yet.
 runPaper.folia.registerTask {
     build(6)
     runDirectory(file("run/folia"))

@@ -26,6 +26,11 @@ All notable changes to this project will be documented in this file.
   `JsonMessageOverrides`, plus mod language key parity.
 
 ### Changed
+- Paper API and local Paper server target Minecraft 26.4-rc-1 (Paper API
+  build 22-alpha); Fabric targets Minecraft 26.4-rc-1 with Fabric API
+  0.169.1+26.4 and optional Mod Menu 22.0.0-beta.2. The 26.4 build is a
+  pre-release target. Folia remains on 26.3 until a 26.4 build is available,
+  and FastStats remains on its published 26.3 mod artifact.
 - Shared mod JSON persistence and settings (`JsonFileIO`, lock/schedule/
   history/stats/message stores, `ModEndLockConfig`) and the shared
   `SharedLockEndApiProvider` / `LockReasonSanitizer` now live in

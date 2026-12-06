@@ -11,8 +11,9 @@ Paper/Folia plugin, Fabric and NeoForge mods, and a limited vanilla datapack.
 
 | Platform | Target | Artifact | Status |
 |---|---|---|---|
-| Paper / Folia | Minecraft 26.3 | `lock-end-<version>.jar` | Production baseline |
-| Fabric | Minecraft 26.3 | `lock-end-fabric-<version>.jar` | Singleplayer verified; CI smoke-tested |
+| Paper | Minecraft 26.4-rc-1 (Paper API build 22-alpha) | `lock-end-<version>.jar` | Pre-release target |
+| Folia | Minecraft 26.3 (Build 6 ALPHA) | `lock-end-<version>.jar` | Previous verified target; 26.4 build not published |
+| Fabric | Minecraft 26.4-rc-1 | `lock-end-fabric-<version>.jar` | Pre-release target |
 | NeoForge | Minecraft 26.3 | `lock-end-neoforge-<version>.jar` | Singleplayer verified; client joined a Paper server |
 | Vanilla datapack | Vanilla | `lock-end-datapack-<version>.zip` | Limited feature set; in-game verification pending |
 
@@ -67,12 +68,16 @@ Download the artifact for your platform from
 or datapack using the standard location for that platform, then restart or
 reload the world/server.
 
-Paper/Folia targets Minecraft 26.3 and Java 25. Fabric and NeoForge target
-Minecraft 26.3. See the platform notes above for current verification status.
+Paper and Fabric currently target the 26.4 release candidate and Java 25;
+Folia and NeoForge remain on Minecraft 26.3. The Paper plugin keeps API
+version 26.3 as its minimum for the verified Folia baseline. See the platform
+notes above for current verification status. FastStats has no 26.4 mod SDK
+artifact yet, so Fabric temporarily uses the published 26.3 artifact.
 The client-optional label means clients do not need the mod to join a
-multiplayer server. Fabric and NeoForge are verified in singleplayer.
-NeoForge also joined a Paper 26.3 server. Multiplayer End locking is enforced
-server-side.
+multiplayer server. Fabric's singleplayer verification was on 26.3; its 26.4
+RC target is compile-verified but not yet boot-tested. NeoForge remains
+singleplayer-verified on 26.3 and also joined a Paper 26.3 server. Multiplayer
+End locking is enforced server-side.
 
 ## Metrics
 
