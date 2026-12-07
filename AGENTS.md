@@ -17,11 +17,11 @@ authoritative project instruction document.
 | Product | EndLock - Paper/Folia plugin that locks access to the End dimension |
 | Main class | `org.vwtfafa.lockEnd.LockEnd` |
 | Language | Java 25 (`targetJavaVersion = 25` in `build.gradle.kts`) |
-| Server API | Paper 26.4-rc-1, `io.papermc.paper:paper-api:26.4-rc-1.build.22-alpha` |
-| Minecraft | Paper/Fabric 26.4-rc-1; Folia/NeoForge 26.3 (`api-version: '26.3'`) |
+| Server API | Paper 26.4-rc-2, `io.papermc.paper:paper-api:26.4-rc-2.build.47-alpha` |
+| Minecraft | Paper/Fabric 26.4-rc-2; Folia/NeoForge 26.3 (`api-version: '26.3'`) |
 | Build | Gradle 9.9.3 wrapper, Java toolchain 25 |
 | Text API | Adventure (bundled with `paper-api`), MiniMessage |
-| Platforms | Paper 26.4-rc-1 (pre-release) and Folia 26.3 Build 6 (ALPHA; `folia-supported: true`) |
+| Platforms | Paper 26.4-rc-2 (pre-release) and Folia 26.3 Build 6 (ALPHA; `folia-supported: true`) |
 | Optional deps | PlaceholderAPI 2.12.3 (`compileOnly` + `softdepend`), bStats 3.2.1 (shaded, relocated) |
 | Quality gates | JUnit 6.1.3, Checkstyle 14.4.0, SpotBugs 4.10.5 |
 | Branch | `beta` is the active branch, remote `origin` = `vwtfafa/lock-end` |
@@ -46,10 +46,10 @@ platform contracts) exist without platform dependencies. The Paper plugin
 lives in `platforms/paper/` connected to the shared core (state, persistence
 via `ConfigLockStateRepository`, scheduling helpers, shared 4.x API service
 registration). `platforms/fabric/` is the Fabric mod adapter (Loom,
-Mojang-name mappings for MC 26.4-rc-1, JSON persistence in the config dir,
+Mojang-name mappings for MC 26.4-rc-2, JSON persistence in the config dir,
 arrival-bounce plus tick-scan End guard, shared schedule/history/evacuate/
 undo/reason/reload surface under `/endlock`). `platforms/neoforge/` is the
-NeoForge adapter (NeoForge 26.3.0.103, ModDevGradle 2, mod id `lockend`,
+NeoForge adapter (NeoForge 26.3.0.119, ModDevGradle 2, mod id `lockend`,
 pre-travel veto via the cancellable `EntityTravelToDimensionEvent`, same
 operational command surface as Fabric). `datapack/` is a deliberately
 limited vanilla implementation (op-called `lockend:*` functions, persistent
@@ -75,7 +75,7 @@ Rules for future architecture work:
 - Do not assume Forge is implemented: its adapter is deliberately deferred
   even though Forge 26.3-66.1.3 compatibility was verified.
 - The Paper compile target follows `paperApiVersion` in `gradle.properties`
-  (Paper 26.4-rc-1 Build 22 ALPHA). The plugin retains `api-version: 26.3`
+  (Paper 26.4-rc-2 Build 47 ALPHA). The plugin retains `api-version: 26.3`
   for compatibility with the last verified Folia target, Folia 26.3 Build 6
   (ALPHA); the CI server smoke remains Paper 26.3 Build 263.
 
@@ -93,7 +93,7 @@ Rules for future architecture work:
 3. **Use Adventure for all player-facing text.** `Component`, `MiniMessage`,
    `TextReplacementConfig`, `sendActionBar(Component)`. No `ChatColor`, no
    `player.sendMessage(String)`, no legacy `§` codes in bundled resources.
-4. **Target only what the build targets:** Paper/Fabric 26.4-rc-1 and Java 25. Do not
+4. **Target only what the build targets:** Paper/Fabric 26.4-rc-2 and Java 25. Do not
    use newer or older APIs "because they are nicer", and do not upgrade Paper,
    Gradle, Java, or plugins without being asked.
 5. **Paper + Folia compatibility is a feature.** Use `PaperScheduler` (or Paper's
@@ -119,7 +119,7 @@ Rules for future architecture work:
 - Adventure Javadoc: <https://jd.advntr.dev/api/latest/>
 - PaperMC repository / builds: <https://repo.papermc.io/> and <https://papermc.io/downloads/paper>
 
-### Developing against Paper 26.4-rc-1
+### Developing against Paper 26.4-rc-2
 
 - Keep the configured Paper 26.4 release candidate as the compile target and use its API sources as the
   source of truth. Do not use APIs from another version based on memory or
@@ -153,8 +153,8 @@ Before writing code that uses an unfamiliar, uncertain, or version-sensitive API
 The resolved dependency in the Gradle cache can be inspected without the website:
 
 ```powershell
-$jar = Get-ChildItem "$env:USERPROFILE\.gradle\caches\modules-2\files-2.1\io.papermc.paper\paper-api\26.4-rc-1.build.22-alpha" `
-    -Recurse -Filter "paper-api-26.4-rc-1.build.22-alpha.jar" | Select-Object -First 1
+$jar = Get-ChildItem "$env:USERPROFILE\.gradle\caches\modules-2\files-2.1\io.papermc.paper\paper-api\26.4-rc-2.build.47-alpha" `
+    -Recurse -Filter "paper-api-26.4-rc-2.build.47-alpha.jar" | Select-Object -First 1
 javap -classpath $jar.FullName org.bukkit.entity.Player
 ```
 
@@ -256,7 +256,7 @@ Rules:
 ### Local servers
 
 ```powershell
-.\gradlew.bat runServer --no-daemon   # Paper 26.4-rc-1, run/
+.\gradlew.bat runServer --no-daemon   # Paper 26.4-rc-2, run/
 .\gradlew.bat runFolia --no-daemon    # Folia 26.3 Build 6 (ALPHA), run/folia/
 ```
 
@@ -392,7 +392,7 @@ as a "translation" without noting it.
 - [ ] Configured Paper APIs were evaluated for the requested behavior without upgrading
       the configured target or adding APIs without a concrete benefit.
 - [ ] No NMS, reflection, deprecated calls, or legacy color codes introduced.
-- [ ] Java 25, Paper/Fabric 26.4-rc-1, and Folia 26.3 compatibility preserved.
+- [ ] Java 25, Paper/Fabric 26.4-rc-2, and Folia 26.3 compatibility preserved.
 - [ ] Text uses Adventure components / MiniMessage.
 - [ ] New config keys have defaults, reads, and validation.
 - [ ] New message keys exist in all eight language files.

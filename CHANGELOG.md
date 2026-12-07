@@ -7,11 +7,13 @@ All notable changes to this project will be documented in this file.
 ### Changed
 - Re-enable the FastStats client context for Fabric and NeoForge, including
   singleplayer, to test the managed lifecycle and client-side telemetry again.
-- Paper API and local Paper server target Minecraft 26.4-rc-1 (Paper API
-  build 22-alpha); Fabric targets Minecraft 26.4-rc-1 with Fabric API
-  0.169.1+26.4 and optional Mod Menu 22.0.0-beta.2. The 26.4 build is a
-  pre-release target. Folia remains on 26.3 until a 26.4 build is available,
-  and FastStats remains on its published 26.3 mod artifact.
+- Paper API and local Paper server target Minecraft 26.4-rc-2 (Paper API
+  build 47-alpha); Fabric targets Minecraft 26.4-rc-2 with Fabric API
+  0.169.2+26.4. Mod Menu remains at 22.0.0-beta.2, the latest published
+  version tagged for 26.4-rc-1; RC2 compatibility is not yet confirmed.
+  NeoForge's published release is updated to 26.3.0.119; its `port/26.4`
+  source branch targets RC2 but has no published 26.4 artifact. Folia and
+  FastStats remain on their published 26.3 versions.
 
 ## [4.1.0] - 
 

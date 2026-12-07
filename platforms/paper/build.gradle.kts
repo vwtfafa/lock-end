@@ -34,7 +34,7 @@ dependencies {
 
 tasks {
     runServer {
-        minecraftVersion("26.4-rc-1")
+        minecraftVersion("26.4-rc-2")
     }
 
     jar {
