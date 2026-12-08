@@ -65,10 +65,10 @@ tasks {
     }
 }
 
-// Local Folia test server remains pinned to Folia 26.3 Build 6 (ALPHA);
+// Local Folia test server remains pinned to Folia 26.3 Build 30 (STABLE);
 // no Folia 26.4 RC build is published yet.
 runPaper.folia.registerTask {
-    build(6)
+    build(30)
     runDirectory(file("run/folia"))
 }
 

@@ -70,7 +70,7 @@ The standalone JAR is written to
 ## Run
 
 1. Put the consumer JAR and EndLock JAR in the `plugins/` directory of a
-   Paper 26.3 or Folia 26.3 Build 6 (ALPHA) server.
+   Paper 26.3 or Folia 26.3 Build 30 (STABLE) server.
 2. Start the server and inspect the log for startup status, status ticks,
    and event entries after console commands such as `/endlock lock` and
    `/endlock unlock`.

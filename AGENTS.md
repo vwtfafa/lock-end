@@ -17,13 +17,13 @@ authoritative project instruction document.
 | Product | EndLock - Paper/Folia plugin that locks access to the End dimension |
 | Main class | `org.vwtfafa.lockEnd.LockEnd` |
 | Language | Java 25 (`targetJavaVersion = 25` in `build.gradle.kts`) |
-| Server API | Paper 26.4-rc-2, `io.papermc.paper:paper-api:26.4-rc-2.build.47-alpha` |
+| Server API | Paper 26.4-rc-2, `io.papermc.paper:paper-api:26.4-rc-2.build.48-alpha` |
 | Minecraft | Paper/Fabric 26.4-rc-2; Folia/NeoForge 26.3 (`api-version: '26.3'`) |
 | Build | Gradle 9.9.3 wrapper, Java toolchain 25 |
 | Text API | Adventure (bundled with `paper-api`), MiniMessage |
-| Platforms | Paper 26.4-rc-2 (pre-release) and Folia 26.3 Build 6 (ALPHA; `folia-supported: true`) |
+| Platforms | Paper 26.4-rc-2 (pre-release) and Folia 26.3 Build 30 (STABLE; `folia-supported: true`) |
 | Optional deps | PlaceholderAPI 2.12.3 (`compileOnly` + `softdepend`), bStats 3.2.1 (shaded, relocated) |
-| Quality gates | JUnit 6.1.3, Checkstyle 14.4.0, SpotBugs 4.10.5 |
+| Quality gates | JUnit 6.1.3, Checkstyle 14.5.0, SpotBugs 4.10.5 |
 | Branch | `beta` is the active branch, remote `origin` = `vwtfafa/lock-end` |
 | Current direction | Multiplatform monorepo (Lock-End 4.2.0): Paper/Folia plugin as the production baseline, plus Fabric, NeoForge and vanilla-datapack adapters; Forge deliberately deferred |
 
@@ -75,9 +75,9 @@ Rules for future architecture work:
 - Do not assume Forge is implemented: its adapter is deliberately deferred
   even though Forge 26.3-66.1.3 compatibility was verified.
 - The Paper compile target follows `paperApiVersion` in `gradle.properties`
-  (Paper 26.4-rc-2 Build 47 ALPHA). The plugin retains `api-version: 26.3`
-  for compatibility with the last verified Folia target, Folia 26.3 Build 6
-  (ALPHA); the CI server smoke remains Paper 26.3 Build 263.
+  (Paper 26.4-rc-2 Build 48 ALPHA). The plugin retains `api-version: 26.3`
+  for compatibility with the last verified Folia target, Folia 26.3 Build 30
+  (STABLE); the CI server smoke remains Paper 26.3 Build 273.
 
 ---
 
@@ -153,8 +153,8 @@ Before writing code that uses an unfamiliar, uncertain, or version-sensitive API
 The resolved dependency in the Gradle cache can be inspected without the website:
 
 ```powershell
-$jar = Get-ChildItem "$env:USERPROFILE\.gradle\caches\modules-2\files-2.1\io.papermc.paper\paper-api\26.4-rc-2.build.47-alpha" `
-    -Recurse -Filter "paper-api-26.4-rc-2.build.47-alpha.jar" | Select-Object -First 1
+$jar = Get-ChildItem "$env:USERPROFILE\.gradle\caches\modules-2\files-2.1\io.papermc.paper\paper-api\26.4-rc-2.build.48-alpha" `
+    -Recurse -Filter "paper-api-26.4-rc-2.build.48-alpha.jar" | Select-Object -First 1
 javap -classpath $jar.FullName org.bukkit.entity.Player
 ```
 
@@ -257,7 +257,7 @@ Rules:
 
 ```powershell
 .\gradlew.bat runServer --no-daemon   # Paper 26.4-rc-2, run/
-.\gradlew.bat runFolia --no-daemon    # Folia 26.3 Build 6 (ALPHA), run/folia/
+.\gradlew.bat runFolia --no-daemon    # Folia 26.3 Build 30 (STABLE), run/folia/
 ```
 
 Place the built jar in the server's `plugins/` folder, start the server, and verify
@@ -268,7 +268,7 @@ at minimum:
 - locking and unlocking the End still blocks/permits travel,
 - reload and shutdown complete without exceptions.
 
-CI smoke-tests Paper 26.3 Build 263 and Folia 26.3 Build 6 (ALPHA); this
+CI smoke-tests Paper 26.3 Build 273 and Folia 26.3 Build 30 (STABLE); this
 preserves the known minimum-version/Folia baseline while Paper compiles against
 the 26.4 release candidate. Keep both green; Folia support is not theoretical.
 
