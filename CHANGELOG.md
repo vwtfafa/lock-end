@@ -7,18 +7,19 @@ All notable changes to this project will be documented in this file.
 ### Changed
 - Re-enable the FastStats client context for Fabric and NeoForge, including
   singleplayer, to test the managed lifecycle and client-side telemetry again.
-- Paper API and local Paper server target Minecraft 26.4-rc-2 (Paper API
-  build 48-alpha); Fabric targets Minecraft 26.4-rc-2 with Fabric API
+- Paper API and local Paper server target the Minecraft 26.4 release (Paper
+  API build 50-alpha); Fabric targets Minecraft 26.4 with Fabric API
   0.169.2+26.4. Mod Menu remains at 22.0.0-beta.2, the latest published
-  version tagged for 26.4-rc-1; RC2 compatibility is not yet confirmed.
-  NeoForge's published release is updated to 26.3.0.119; its `port/26.4`
-  source branch targets RC2 but has no published 26.4 artifact. Folia and
-  FastStats remain on their published 26.3 versions.
+  version tagged for 26.4-rc-1; no 26.4 build is listed yet. NeoForge's
+  published release is updated to 26.3.0.119; its `port/26.4` source branch
+  targets 26.4 but has no published 26.4 artifact. Folia and FastStats
+  remain on their published 26.3 versions.
 - CI server smokes moved to Paper 26.3 Build 273 and Folia 26.3 Build 30
   (STABLE); the local `runFolia` task uses the same Folia build. Checkstyle
   is now 14.5.0, and the SpotBugs Gradle plugin pin (6.5.15) matches the
   version buildSrc already resolved. The console smoke (`status`, `history
-  status`, `stats`) passes on both new pins.
+  status`, `stats`) passes on Paper 26.4 Build 50, Paper 26.3 Build 273 and
+  Folia 26.3 Build 30.
 
 ## [4.1.0] - 
 

@@ -2,9 +2,9 @@ name: Code Quality Checks
 
 on:
   push:
-    branches: [master, beta, v2.0, feature/multiplatform-core]
+    branches: [master, "26.4"]
   pull_request:
-    branches: [master, beta]
+    branches: [master, "26.4"]
 
 jobs:
   build:

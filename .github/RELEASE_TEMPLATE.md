@@ -55,7 +55,7 @@ lockend:lock|unlock|status|evacuate` plus `/function lockend:set_spawn`.
 | **Paper** | @PAPER@+ | ✅ Recommended production baseline |
 | **Purpur** | @PAPER@+ | ✅ Works |
 | **Folia** | @PAPER@+ | ✅ Supported (console-verified; CI pins Folia 26.3 Build 30) |
-| **Fabric** | Loader 0.20.1+, Minecraft 26.4-rc-2, Fabric API 0.169.2+26.4 | ✅ Supported (in-game verified) |
+| **Fabric** | Loader 0.20.1+, Minecraft 26.4, Fabric API 0.169.2+26.4 | ✅ Supported (in-game verified) |
 | **NeoForge** | 26.3.0.119+ | ✅ Supported |
 | **Vanilla datapack** | Minecraft 26.3 | ⚠️ Limited subset |
 
