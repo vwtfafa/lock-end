@@ -17,7 +17,8 @@ All notable changes to this project will be documented in this file.
 - CI server smokes moved to Paper 26.3 Build 273 and Folia 26.3 Build 30
   (STABLE); the local `runFolia` task uses the same Folia build. Checkstyle
   is now 14.5.0, and the SpotBugs Gradle plugin pin (6.5.15) matches the
-  version buildSrc already resolved.
+  version buildSrc already resolved. The console smoke (`status`, `history
+  status`, `stats`) passes on both new pins.
 
 ## [4.1.0] - 
 

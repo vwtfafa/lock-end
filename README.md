@@ -12,7 +12,7 @@ Paper/Folia plugin, Fabric and NeoForge mods, and a limited vanilla datapack.
 | Platform | Target | Artifact | Status |
 |---|---|---|---|
 | Paper | Minecraft 26.4-rc-2 (Paper API build 48-alpha) | `lock-end-<version>.jar` | Pre-release target |
-| Folia | Minecraft 26.3 (Build 30 STABLE) | `lock-end-<version>.jar` | CI smoke target; no 26.4 build published |
+| Folia | Minecraft 26.3 (Build 30 STABLE) | `lock-end-<version>.jar` | Console-verified; no 26.4 build published |
 | Fabric | Minecraft 26.4-rc-2 | `lock-end-fabric-<version>.jar` | Pre-release target |
 | NeoForge | Minecraft 26.3 | `lock-end-neoforge-<version>.jar` | Singleplayer verified; client joined a Paper server |
 | Vanilla datapack | Vanilla | `lock-end-datapack-<version>.zip` | Limited feature set; in-game verification pending |
