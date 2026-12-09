@@ -15,11 +15,19 @@ All notable changes to this project will be documented in this file.
   targets 26.4 but has no published 26.4 artifact. Folia and FastStats
   remain on their published 26.3 versions.
 - CI server smokes moved to Paper 26.3 Build 273 and Folia 26.3 Build 30
-  (STABLE); the local `runFolia` task uses the same Folia build. Checkstyle
+  (STABLE); the local `runFolia` task uses the same Folia build and now pins
+  `minecraftVersion("26.3")` explicitly instead of inheriting 26.4 from
+  `runServer`. Checkstyle
   is now 14.5.0, and the SpotBugs Gradle plugin pin (6.5.15) matches the
   version buildSrc already resolved. The console smoke (`status`, `history
   status`, `stats`) passes on Paper 26.4 Build 50, Paper 26.3 Build 273 and
   Folia 26.3 Build 30.
+
+### Known issues
+- Fabric 26.4 is compile-verified but does not boot yet: the bundled FastStats
+  `0.33.0+mc26.3` SDK declares `minecraft: ">=26.3 <26.4-"`, which Fabric
+  Loader rejects on 26.4. `fastStatsMinecraftVersion` moves to 26.4 once
+  upstream publishes that artifact. Paper/Folia and NeoForge are unaffected.
 
 ## [4.1.0] - 
 

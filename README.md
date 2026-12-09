@@ -13,7 +13,7 @@ Paper/Folia plugin, Fabric and NeoForge mods, and a limited vanilla datapack.
 |---|---|---|---|
 | Paper | Minecraft 26.4 (Paper API build 50-alpha) | `lock-end-<version>.jar` | Pre-release target |
 | Folia | Minecraft 26.3 (Build 30 STABLE) | `lock-end-<version>.jar` | Console-verified; no 26.4 build published |
-| Fabric | Minecraft 26.4 | `lock-end-fabric-<version>.jar` | Stable target |
+| Fabric | Minecraft 26.4 | `lock-end-fabric-<version>.jar` | Compile-verified; boot blocked by the FastStats 26.3 SDK |
 | NeoForge | Minecraft 26.3 | `lock-end-neoforge-<version>.jar` | Singleplayer verified; client joined a Paper server |
 | Vanilla datapack | Vanilla | `lock-end-datapack-<version>.zip` | Limited feature set; in-game verification pending |
 
@@ -68,16 +68,15 @@ Download the artifact for your platform from
 or datapack using the standard location for that platform, then restart or
 reload the world/server.
 
-Paper and Fabric currently target the 26.4 release candidate and Java 25;
-Folia and NeoForge remain on Minecraft 26.3. The Paper plugin keeps API
-version 26.3 as its minimum for the verified Folia baseline. See the platform
-notes above for current verification status. FastStats has no 26.4 mod SDK
-artifact yet, so Fabric temporarily uses the published 26.3 artifact.
-The client-optional label means clients do not need the mod to join a
-multiplayer server. Fabric's singleplayer verification was on 26.3; its 26.4
-RC target is compile-verified but not yet boot-tested. NeoForge remains
-singleplayer-verified on 26.3 and also joined a Paper 26.3 server. Multiplayer
-End locking is enforced server-side.
+Paper and Fabric target the Minecraft 26.4 release and Java 25; Folia and
+NeoForge remain on Minecraft 26.3. The Paper plugin keeps API version 26.3 as
+its minimum for the verified Folia baseline. See the platform notes above for
+current verification status. Fabric is compile-verified on 26.4 but does not
+boot there yet: FastStats has no 26.4 mod SDK, and the bundled 26.3 SDK is
+rejected by Fabric Loader on 26.4. Fabric's in-game and singleplayer
+verification was on 26.3. NeoForge remains singleplayer-verified on 26.3 and
+also joined a Paper 26.3 server. Multiplayer End locking is enforced
+server-side.
 
 ## Metrics
 
