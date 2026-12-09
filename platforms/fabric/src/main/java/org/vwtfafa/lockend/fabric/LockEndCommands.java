@@ -2,17 +2,16 @@ package org.vwtfafa.lockend.fabric;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.suggestion.Suggestions;
-import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestLiteralString;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,10 +26,8 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 
 /**
@@ -104,19 +101,21 @@ final class LockEndCommands {
                 .then(Commands.literal("reason")
                         .requires(requires(ADMIN_PERMISSION_NODE))
                         .then(Commands.literal("set")
-                                .then(Commands.argument("reason", StringArgumentType.greedyString())
+                                .then(Commands.argument("reason", StringArgument.greedyString())
                                         .executes(this::executeSetReason)))
                         .then(Commands.literal("clear").executes(this::executeClearReason)))
                 .then(Commands.literal("unlockin").requires(requires(TOGGLE_PERMISSION_NODE))
-                        .then(Commands.argument("value", StringArgumentType.word())
-                                .suggests(LockEndCommands::suggestUnlockDurations)
+                        .then(Commands.argument("value", StringArgument.word())
+                                .suggests(SuggestLiteralString.suggestLiteral(
+                                        "1", "7", "30", "12h", "7d"))
                                 .executes(this::executeUnlockIn)))
                 .then(Commands.literal("unlockat").requires(requires(TOGGLE_PERMISSION_NODE))
                         .then(dateTimeArguments()
                                 .executes(this::executeUnlockAt)))
                 .then(Commands.literal("lockin").requires(requires(TOGGLE_PERMISSION_NODE))
-                        .then(Commands.argument("value", StringArgumentType.word())
-                                .suggests(LockEndCommands::suggestLockDurations)
+                        .then(Commands.argument("value", StringArgument.word())
+                                .suggests(SuggestLiteralString.suggestLiteral(
+                                        "15", "30", "60", "30m", "2h"))
                                 .executes(this::executeLockIn)))
                 .then(Commands.literal("lockat").requires(requires(TOGGLE_PERMISSION_NODE))
                         .then(dateTimeArguments()
@@ -153,56 +152,10 @@ final class LockEndCommands {
      */
     private static RequiredArgumentBuilder<CommandSourceStack, String> dateTimeArguments() {
         String tomorrow = LocalDate.now().plusDays(1).format(DATE_HINT_FORMAT);
-        return Commands.argument("date", StringArgumentType.word())
-                .suggests((context, builder) -> {
-                    builder.suggest(tomorrow);
-                    return builder.buildFuture();
-                })
-                .then(Commands.argument("time", StringArgumentType.word())
-                        .suggests((context, builder) -> {
-                            builder.suggest("00:00");
-                            builder.suggest("12:00");
-                            builder.suggest("23:59");
-                            return builder.buildFuture();
-                        }));
-    }
-
-    /**
-     * Adds every suggestion still matching the typed prefix, mirroring the
-     * Paper plugin's suggestion behavior.
-     */
-    private static CompletableFuture<Suggestions> suggestDurations(
-            CommandContext<CommandSourceStack> context,
-            SuggestionsBuilder builder,
-            List<String> options) {
-        String remaining = builder.getRemainingLowerCase();
-        for (String option : options) {
-            if (option.toLowerCase(Locale.ROOT).startsWith(remaining)) {
-                builder.suggest(option);
-            }
-        }
-        return builder.buildFuture();
-    }
-
-    private static CompletableFuture<Suggestions> suggestUnlockDurations(
-            CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
-        return suggestDurations(context, builder, List.of("1", "7", "30", "12h", "7d"));
-    }
-
-    private static CompletableFuture<Suggestions> suggestLockDurations(
-            CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
-        return suggestDurations(context, builder, List.of("15", "30", "60", "30m", "2h"));
-    }
-
-    private static CompletableFuture<Suggestions> suggestPages(
-            CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
-        String remaining = builder.getRemainingLowerCase();
-        for (String option : PAGE_SUGGESTIONS) {
-            if (option.startsWith(remaining)) {
-                builder.suggest(option);
-            }
-        }
-        return builder.buildFuture();
+        return Commands.argument("date", StringArgument.word())
+                .suggests(SuggestLiteralString.suggestLiteral(tomorrow))
+                .then(Commands.argument("time", StringArgument.word())
+                        .suggests(SuggestLiteralString.suggestLiteral("00:00", "12:00", "23:59")));
     }
 
     private static Predicate<CommandSourceStack> requires(String node) {
@@ -259,7 +212,7 @@ final class LockEndCommands {
 
     private int executeSetReason(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        String reason = StringArgumentType.getString(context, "reason").trim();
+        String reason = StringArgument.getString(context, "reason").trim();
         if (reason.isEmpty()) {
             source.sendFailure(Component.literal(messages().text("reason-usage")));
             return Command.SINGLE_SUCCESS;
@@ -300,7 +253,7 @@ final class LockEndCommands {
 
     private int executeUnlockIn(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        String raw = StringArgumentType.getString(context, "value");
+        String raw = StringArgument.getString(context, "value");
         Integer days = ScheduleSupport.tryParsePositiveInt(raw);
         if (days != null) {
             mod.applyScheduled("unlock", LocalDateTime.now().plusDays(days));
@@ -324,8 +277,8 @@ final class LockEndCommands {
     private int executeUnlockAt(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         LocalDateTime target = ScheduleSupport.parseScheduleTime(
-                StringArgumentType.getString(context, "date") + " "
-                        + StringArgumentType.getString(context, "time"));
+                StringArgument.getString(context, "date") + " "
+                        + StringArgument.getString(context, "time"));
         if (target == null || target.isBefore(LocalDateTime.now())) {
             source.sendFailure(Component.literal(messages().text("scheduled-unlock-invalid")));
             return Command.SINGLE_SUCCESS;
@@ -339,7 +292,7 @@ final class LockEndCommands {
 
     private int executeLockIn(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        String raw = StringArgumentType.getString(context, "value");
+        String raw = StringArgument.getString(context, "value");
         Integer minutes = ScheduleSupport.tryParsePositiveInt(raw);
         if (minutes != null) {
             mod.applyScheduled("lock", LocalDateTime.now().plusMinutes(minutes));
@@ -363,8 +316,8 @@ final class LockEndCommands {
     private int executeLockAt(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         LocalDateTime target = ScheduleSupport.parseScheduleTime(
-                StringArgumentType.getString(context, "date") + " "
-                        + StringArgumentType.getString(context, "time"));
+                StringArgument.getString(context, "date") + " "
+                        + StringArgument.getString(context, "time"));
         if (target == null || target.isBefore(LocalDateTime.now())) {
             source.sendFailure(Component.literal(messages().text("scheduled-lock-invalid")));
             return Command.SINGLE_SUCCESS;
@@ -469,8 +422,9 @@ final class LockEndCommands {
         return LiteralArgumentBuilder.<CommandSourceStack>literal("history")
                 .requires(requires(HISTORY_PERMISSION_NODE))
                 .executes(this::executeHistoryRoot)
-                .then(Commands.argument("page", IntegerArgumentType.integer(1))
-                        .suggests(LockEndCommands::suggestPages)
+                .then(Commands.argument("page", IntegerArgument.integer(1))
+                        .suggests(SuggestLiteralString.suggestLiteral(
+                                PAGE_SUGGESTIONS.toArray(String[]::new)))
                         .executes(this::executeHistoryPage)
                         .then(historyTail()))
                 .then(historyTail());
@@ -482,13 +436,13 @@ final class LockEndCommands {
      * (e.g. "json player Steve", optionally preceded by a page).
      */
     private RequiredArgumentBuilder<CommandSourceStack, String> historyTail() {
-        return Commands.argument("token", StringArgumentType.word())
-                .suggests((context, builder) ->
-                        suggestDurations(context, builder, HISTORY_TOKENS))
+        return Commands.argument("token", StringArgument.word())
+                .suggests(SuggestLiteralString.suggestLiteral(
+                        HISTORY_TOKENS.toArray(String[]::new)))
                 .executes(this::executeHistoryOne)
-                .then(Commands.argument("value", StringArgumentType.word())
+                .then(Commands.argument("value", StringArgument.word())
                         .executes(this::executeHistoryTwo)
-                        .then(Commands.argument("filterValue", StringArgumentType.word())
+                        .then(Commands.argument("filterValue", StringArgument.word())
                                 .executes(this::executeHistoryThree)));
     }
 
@@ -524,7 +478,7 @@ final class LockEndCommands {
         }
         for (String name : List.of("token", "value", "filterValue")) {
             if (context.getNodes().stream().anyMatch(node -> node.getNode().getName().equals(name))) {
-                args.add(StringArgumentType.getString(context, name));
+                args.add(StringArgument.getString(context, name));
             }
         }
         mod.historyService().showHistory(context.getSource(),
@@ -535,7 +489,7 @@ final class LockEndCommands {
     private static String pageArg(CommandContext<CommandSourceStack> context) {
         boolean present = context.getNodes().stream()
                 .anyMatch(node -> node.getNode().getName().equals("page"));
-        return present ? String.valueOf(IntegerArgumentType.getInteger(context, "page")) : null;
+        return present ? String.valueOf(IntegerArgument.getInteger(context, "page")) : null;
     }
 
     private static UUID actorUuid(CommandSourceStack source) {
