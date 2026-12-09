@@ -7,27 +7,34 @@ All notable changes to this project will be documented in this file.
 ### Changed
 - Re-enable the FastStats client context for Fabric and NeoForge, including
   singleplayer, to test the managed lifecycle and client-side telemetry again.
+  Error tracking is now scoped to Lock-End frames, so uncaught exceptions from
+  other mods are no longer reported under the Lock-End project.
 - Paper API and local Paper server target the Minecraft 26.4 release (Paper
-  API build 50-alpha); Fabric targets Minecraft 26.4 with Fabric API
-  0.169.2+26.4. Mod Menu remains at 22.0.0-beta.2, the latest published
-  version tagged for 26.4-rc-1; no 26.4 build is listed yet. NeoForge's
-  published release is updated to 26.3.0.119; its `port/26.4` source branch
-  targets 26.4 but has no published 26.4 artifact. Folia and FastStats
-  remain on their published 26.3 versions.
+  API build 57-alpha); Fabric targets Minecraft 26.4 with Fabric API
+  0.169.3+26.4 and Mod Menu 22.0.0-rc.1. NeoForge moves to the published
+  26.4.0.2-beta with ModDevGradle 2.0.150. Folia stays on its published
+  26.3 Build 30; no Folia 26.4 build exists.
+- NeoForge 26.4 only accepts a `PermissionProviderCheck` as a Brigadier command
+  requirement, and that check cannot see the issuing player. The `/endlock`
+  branches stay visible in the tree and the named `lockend.*` nodes are
+  enforced when a branch runs, so node grants keep working; unauthorized use
+  reports the standard permission message.
 - CI server smokes moved to Paper 26.3 Build 273 and Folia 26.3 Build 30
   (STABLE); the local `runFolia` task uses the same Folia build and now pins
   `minecraftVersion("26.3")` explicitly instead of inheriting 26.4 from
-  `runServer`. Checkstyle
-  is now 14.5.0, and the SpotBugs Gradle plugin pin (6.5.15) matches the
-  version buildSrc already resolved. The console smoke (`status`, `history
-  status`, `stats`) passes on Paper 26.4 Build 50, Paper 26.3 Build 273 and
-  Folia 26.3 Build 30.
+  `runServer`. Checkstyle is now 14.5.0, and the SpotBugs Gradle plugin pin
+  (6.5.15) matches the version buildSrc already resolved. The console smoke
+  (`status`, `history status`, `stats`) passes on Paper 26.4 Build 57, Paper
+  26.3 Build 273 and Folia 26.3 Build 30.
 
 ### Known issues
 - Fabric 26.4 is compile-verified but does not boot yet: the bundled FastStats
   `0.33.0+mc26.3` SDK declares `minecraft: ">=26.3 <26.4-"`, which Fabric
-  Loader rejects on 26.4. `fastStatsMinecraftVersion` moves to 26.4 once
-  upstream publishes that artifact. Paper/Folia and NeoForge are unaffected.
+  Loader rejects on 26.4. NeoForge carries the same SDK as compileOnly for that
+  reason, so its metrics and error tracking are paused and it logs "FastStats
+  is paused for this NeoForge build" until upstream publishes a 26.4 artifact.
+  `fastStatsMinecraftVersion` moves to 26.4 for both adapters once it exists;
+  Paper/Folia are unaffected.
 
 ## [4.1.0] - 
 
