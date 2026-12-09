@@ -21,6 +21,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.vwtfafa.lockend.api.LockAction;
 import org.vwtfafa.lockend.api.LockEndApi;
+import org.vwtfafa.lockend.core.ErrorProvenance;
 import org.vwtfafa.lockend.core.GracePeriod;
 import org.vwtfafa.lockend.core.LockScheduler;
 import org.vwtfafa.lockend.core.LockStateManager;
@@ -258,28 +259,13 @@ public class LockEndFabricMod implements ModInitializer {
                 // so the loader-based context filter would also report errors
                 // thrown by other mods. Only keep failures with one of our
                 // frames in the stack trace.
-                .addExclusionRule((thread, error) -> !hasLockEndFrame(error));
+                .addExclusionRule((thread, error) -> !ErrorProvenance.hasLockEndFrame(error));
         fastStatsContext = FastStatsFabric.builder("lock-end")
                 .token(token)
                 .errorTrackerService(errorTracker)
                 .metrics(Metrics.Factory::create)
                 .build();
         LOGGER.info("FastStats metrics and error tracking enabled.");
-    }
-
-    /**
-     * @param error the throwable reported to the error tracker
-     * @return whether the stack trace contains a frame from this mod, which
-     *         keeps error tracking scoped to our own failures when several
-     *         mods share one class loader
-     */
-    private static boolean hasLockEndFrame(Throwable error) {
-        for (StackTraceElement element : error.getStackTrace()) {
-            if (element.getClassName().startsWith("org.vwtfafa.lockend.")) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /**
