@@ -4,13 +4,12 @@ import com.mojang.authlib.GameProfile;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionProviderCheck;
 import net.minecraft.server.permissions.Permissions;
 import net.neoforged.neoforge.server.permission.PermissionAPI;
 import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent;
 import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import net.neoforged.neoforge.server.permission.nodes.PermissionTypes;
-
-import java.util.function.Predicate;
 
 /**
  * Named NeoForge permission nodes for the {@code /endlock} command tree,
@@ -21,6 +20,13 @@ import java.util.function.Predicate;
  * that actually issued the command, so {@code execute as} cannot lend a
  * substituted player's grant to a different executor. Non-player sources
  * must hold the vanilla admin command permission.
+ *
+ * <p>NeoForge 26.4 only accepts a {@link PermissionProviderCheck} as a
+ * Brigadier requirement and evaluates it from a {@link
+ * net.minecraft.server.permissions.PermissionSet}, which carries no player
+ * identity. The command tree therefore uses
+ * {@link #visibleRequirement()} and {@link #hasNode} runs at execution time;
+ * that keeps named node grants working instead of silently dropping them.</p>
  */
 final class LockEndPermissions {
 
@@ -65,25 +71,35 @@ final class LockEndPermissions {
     }
 
     /**
-     * Command predicate: resolves the player that actually issued the command
-     * and queries the EndLock node for that executor. {@code execute as} swaps
-     * only the source entity and keeps the original
-     * {@link net.minecraft.commands.CommandSource}, so
-     * {@link CommandSourceStack#getSourceProfile()} still identifies the
+     * Requested by every gated command node. {@link PermissionProviderCheck}
+     * is the only requirement type NeoForge 26.4 accepts when the tree is
+     * cloned for the client, and the pass-through check keeps the branches
+     * visible so {@link #hasNode} can authorise the actual execution.
+     *
+     * @return the always-passing command requirement
+     */
+    static PermissionProviderCheck<CommandSourceStack> visibleRequirement() {
+        return PermissionProviderCheck.ALWAYS_PASS.cast();
+    }
+
+    /**
+     * Resolves the player that actually issued the command and queries the
+     * EndLock node for that executor. {@code execute as} swaps only the source
+     * entity and keeps the original {@link net.minecraft.commands.CommandSource},
+     * so {@link CommandSourceStack#getSourceProfile()} still identifies the
      * caller. Non-player sources (console, command blocks) must hold the
      * vanilla admin command permission.
      *
-     * @param node the boolean permission node to require
-     * @return a Brigadier requirement predicate
+     * @param source the command source to check
+     * @param node   the boolean permission node to require
+     * @return whether the source may run the branch
      */
-    static Predicate<CommandSourceStack> requires(PermissionNode<Boolean> node) {
-        return source -> {
-            ServerPlayer executor = executorOf(source);
-            if (executor != null) {
-                return Boolean.TRUE.equals(PermissionAPI.getPermission(executor, node));
-            }
-            return source.permissions().hasPermission(Permissions.COMMANDS_ADMIN);
-        };
+    static boolean hasNode(CommandSourceStack source, PermissionNode<Boolean> node) {
+        ServerPlayer executor = executorOf(source);
+        if (executor != null) {
+            return Boolean.TRUE.equals(PermissionAPI.getPermission(executor, node));
+        }
+        return source.permissions().hasPermission(Permissions.COMMANDS_ADMIN);
     }
 
     /**
