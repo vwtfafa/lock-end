@@ -74,9 +74,10 @@ its minimum for the verified Folia baseline. See the platform notes above for
 current verification status. Fabric is compile-verified on 26.4 but does not
 boot there yet: FastStats has no 26.4 mod SDK, and the bundled 26.3 SDK is
 rejected by Fabric Loader on 26.4. Fabric's in-game and singleplayer
-verification was on 26.3. NeoForge remains singleplayer-verified on 26.3 and
-also joined a Paper 26.3 server. Multiplayer End locking is enforced
-server-side.
+verification was on 26.3. The client-optional label means clients do not need
+the mod to join a multiplayer server. NeoForge remains singleplayer-verified
+on 26.3 and also joined a Paper 26.3 server. Multiplayer End locking is
+enforced server-side.
 
 ## Metrics
 
