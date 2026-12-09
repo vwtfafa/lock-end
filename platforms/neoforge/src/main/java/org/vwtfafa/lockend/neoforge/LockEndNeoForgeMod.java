@@ -15,15 +15,10 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import dev.faststats.ErrorTracker;
-import dev.faststats.FastStatsContext;
-import dev.faststats.Metrics;
-import dev.faststats.neoforge.FastStatsNeoForge;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.vwtfafa.lockend.api.LockAction;
 import org.vwtfafa.lockend.api.LockEndApi;
-import org.vwtfafa.lockend.core.ErrorProvenance;
 import org.vwtfafa.lockend.core.GracePeriod;
 import org.vwtfafa.lockend.core.LockScheduler;
 import org.vwtfafa.lockend.core.LockStateManager;
@@ -125,7 +120,7 @@ public class LockEndNeoForgeMod {
     private EndLockGuard guard;
     private JsonScheduleRepository scheduleRepository;
     private LockScheduler scheduler;
-    private FastStatsContext fastStatsContext;
+    private Object fastStatsContext;
     private volatile MinecraftServer liveServer;
     private int scheduleTickOffset;
 
@@ -221,25 +216,31 @@ public class LockEndNeoForgeMod {
         sharedApi = null;
     }
 
-    /** Creates the FastStats context for client and dedicated-server runtimes. */
+    /** Creates the FastStats context when the SDK is on the classpath. */
     private void configureFastStats() {
+        if (!isFastStatsPresent()) {
+            LOGGER.info("FastStats is paused for this NeoForge build: no 26.4 SDK is published yet.");
+            return;
+        }
         String token = System.getenv(FASTSTATS_TOKEN_ENV);
         if (token == null || token.isBlank()) {
             token = FASTSTATS_PUBLIC_TOKEN;
         }
-
-        ErrorTracker errorTracker = ErrorTracker.contextAware()
-                // NeoForge loads every mod through one shared class loader, so
-                // the loader-based context filter would also report errors
-                // thrown by other mods. Only keep failures with one of our
-                // frames in the stack trace.
-                .addExclusionRule((thread, error) -> !ErrorProvenance.hasLockEndFrame(error));
-        fastStatsContext = FastStatsNeoForge.builder("lockend")
-                .token(token)
-                .errorTrackerService(errorTracker)
-                .metrics(Metrics.Factory::create)
-                .build();
+        fastStatsContext = NeoForgeFastStats.start(token);
         LOGGER.info("FastStats metrics and error tracking enabled.");
+    }
+
+    /**
+     * @return whether the optional FastStats SDK is on the runtime classpath;
+     *         resolved by name so this class never links against it
+     */
+    private static boolean isFastStatsPresent() {
+        try {
+            Class.forName("dev.faststats.neoforge.FastStatsNeoForge");
+            return true;
+        } catch (ClassNotFoundException | LinkageError absent) {
+            return false;
+        }
     }
 
     /**

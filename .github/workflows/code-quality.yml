@@ -282,9 +282,9 @@ jobs:
             echo "NeoForge smoke test did not observe the EndLock init line."
             exit 1
           }
-          grep -Fq 'FastStats metrics and error tracking enabled.' neoforge-run.log || {
+          grep -Eq 'FastStats metrics and error tracking enabled\.|FastStats is paused' neoforge-run.log || {
             cat neoforge-run.log
-            echo "NeoForge smoke test did not observe the FastStats activation line."
+            echo "NeoForge smoke test did not observe a FastStats status line."
             exit 1
           }
           echo "EndLock (NeoForge) booted on the dev dedicated server."
