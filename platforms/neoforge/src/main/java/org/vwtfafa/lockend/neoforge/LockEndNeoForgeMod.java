@@ -227,13 +227,33 @@ public class LockEndNeoForgeMod {
             token = FASTSTATS_PUBLIC_TOKEN;
         }
 
-        ErrorTracker errorTracker = ErrorTracker.contextAware();
+        ErrorTracker errorTracker = ErrorTracker.contextAware()
+                // NeoForge loads every mod through one shared class loader, so
+                // the loader-based context filter would also report errors
+                // thrown by other mods. Only keep failures with one of our
+                // frames in the stack trace.
+                .addExclusionRule((thread, error) -> !hasLockEndFrame(error));
         fastStatsContext = FastStatsNeoForge.builder("lockend")
                 .token(token)
                 .errorTrackerService(errorTracker)
                 .metrics(Metrics.Factory::create)
                 .build();
         LOGGER.info("FastStats metrics and error tracking enabled.");
+    }
+
+    /**
+     * @param error the throwable reported to the error tracker
+     * @return whether the stack trace contains a frame from this mod, which
+     *         keeps error tracking scoped to our own failures when several
+     *         mods share one class loader
+     */
+    private static boolean hasLockEndFrame(Throwable error) {
+        for (StackTraceElement element : error.getStackTrace()) {
+            if (element.getClassName().startsWith("org.vwtfafa.lockend.")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
