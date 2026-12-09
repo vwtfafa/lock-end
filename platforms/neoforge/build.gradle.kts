@@ -2,7 +2,7 @@ plugins {
     id("lockend.java-conventions")
     // ModDevGradle version must be a constant expression (Gradle restriction);
     // verified against the plugin portal metadata before use.
-    id("net.neoforged.moddev") version "2.0.149"
+    id("net.neoforged.moddev") version "2.0.150"
     id("com.gradleup.shadow") version "9.6.1"
 }
 
@@ -27,8 +27,11 @@ val sharedModules by configurations.creating {
 dependencies {
     implementation(project(":lock-end-api"))
     implementation(project(":lock-end-core"))
-    implementation("dev.faststats.metrics:neoforge:$fastStatsVersion+mc$fastStatsMinecraftVersion")
-    jarJar("dev.faststats.metrics:neoforge:$fastStatsVersion+mc$fastStatsMinecraftVersion")
+    // FastStats is compileOnly and deliberately not bundled: its published
+    // 26.3 SDK declares minecraft [26.3,26.4) and no 26.4 artifact exists yet,
+    // so bundling it makes FML reject the mod at startup on 26.4. The adapter
+    // probes for the SDK by name and pauses metrics when it is absent.
+    compileOnly("dev.faststats.metrics:neoforge:$fastStatsVersion+mc$fastStatsMinecraftVersion")
     sharedModules(project(":lock-end-api"))
     sharedModules(project(":lock-end-core"))
 
