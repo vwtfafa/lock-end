@@ -2,7 +2,7 @@
 
 @WARNING@
 
-**Requirements:** Paper or Folia @PAPER@+, Java @JAVA@ — plus Fabric (Loader 0.20.1+, Fabric API) or NeoForge 26.3.0.119+ mods, or a vanilla server for the datapack
+**Requirements:** @REQUIREMENTS@
 
 ### 📋 Changes since @BASE_LABEL@
 
@@ -55,15 +55,15 @@ lockend:lock|unlock|status|evacuate` plus `/function lockend:set_spawn`.
 | **Paper** | @PAPER@+ | ✅ Recommended production baseline |
 | **Purpur** | @PAPER@+ | ✅ Works |
 | **Folia** | @PAPER@+ | ✅ Supported (console-verified; CI pins Folia 26.3 Build 30) |
-| **Fabric** | Loader 0.20.1+, Minecraft 26.4, Fabric API 0.169.2+26.4 | ⚠️ Compile-verified on 26.4; in-game verified on 26.3 only (FastStats has no 26.4 SDK yet) |
-| **NeoForge** | 26.3.0.119+ | ✅ Supported |
+| **Fabric** | @FABRIC@ | @FABRIC_STATUS@ |
+| **NeoForge** | @NEOFORGE@+ | ✅ Supported |
 | **Vanilla datapack** | Minecraft 26.3 | ⚠️ Limited subset |
 
 ### 📦 Installation
 
 1. Download the artifact for your platform below:
    - **Paper / Folia / Purpur:** `lock-end-@VERSION@.jar` → `plugins/` folder
-   - **Fabric:** `lock-end-fabric-@VERSION@.jar` → `mods/` folder (with Fabric API)
+   - **Fabric:** @FABRIC_INSTALL@
    - **NeoForge:** `lock-end-neoforge-@VERSION@.jar` → `mods/` folder
    - **Vanilla datapack:** `lock-end-datapack-@VERSION@.zip` → `<world>/datapacks/` (limited subset — run `/function lockend:set_spawn` once as an operator)
 2. Restart the server (Java @JAVA@).

@@ -5,6 +5,7 @@ on:
     branches:
       - master
       - beta
+      - "26.4"
       - v2.0
       - feature/multiplatform-core
 
@@ -42,11 +43,15 @@ jobs:
           fi
 
           CONFIG_LINE=$(awk -v branch="$BRANCH" '
-            $0 ~ "^  " branch ":$" {
+            {
+              line = $0
+              gsub(/"/, "", line)
+            }
+            line == "  " branch ":" {
               found=1
               next
             }
-            found && /^  [a-zA-Z0-9._-]+:$/ {
+            found && line ~ /^  [a-zA-Z0-9._\/-]+:$/ {
               exit
             }
             found && /type:/ {
@@ -60,9 +65,13 @@ jobs:
               java=$2
               gsub(/"/, "", java)
             }
+            found && /fabric:/ {
+              fabric=$2
+              gsub(/"/, "", fabric)
+            }
             END {
               if (found && type != "" && paper != "" && java != "")
-                print type "|" paper "|" java
+                print type "|" paper "|" java "|" (fabric == "" ? "true" : fabric)
             }
           ' "$CONFIG")
 
@@ -71,16 +80,18 @@ jobs:
             exit 1
           fi
 
-          IFS='|' read -r TYPE PAPER JAVA <<< "$CONFIG_LINE"
+          IFS='|' read -r TYPE PAPER JAVA FABRIC <<< "$CONFIG_LINE"
 
           echo "type=$TYPE" >> "$GITHUB_OUTPUT"
           echo "paper=$PAPER" >> "$GITHUB_OUTPUT"
           echo "java=$JAVA" >> "$GITHUB_OUTPUT"
+          echo "fabric=$FABRIC" >> "$GITHUB_OUTPUT"
 
           echo "Branch: $BRANCH"
           echo "Release type: $TYPE"
           echo "Paper: $PAPER"
           echo "Java: $JAVA"
+          echo "Fabric artifact: $FABRIC"
 
       - name: Set up JDK
         uses: actions/setup-java@v6
@@ -114,13 +125,21 @@ jobs:
       - name: Verify release artifacts
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          FABRIC: ${{ steps.config.outputs.fabric }}
         run: |
           PAPER_ARTIFACT="platforms/paper/build/libs/lock-end-${VERSION}.jar"
           FABRIC_ARTIFACT="platforms/fabric/build/libs/lock-end-fabric-${VERSION}.jar"
           NEOFORGE_ARTIFACT="platforms/neoforge/build/libs/lock-end-neoforge-${VERSION}.jar"
           DATAPACK_ARTIFACT="datapack/build/libs/lock-end-datapack-${VERSION}.zip"
 
-          for ARTIFACT in "$PAPER_ARTIFACT" "$FABRIC_ARTIFACT" "$NEOFORGE_ARTIFACT" "$DATAPACK_ARTIFACT"; do
+          if [ "$FABRIC" = "false" ]; then
+            ARTIFACTS=("$PAPER_ARTIFACT" "$NEOFORGE_ARTIFACT" "$DATAPACK_ARTIFACT")
+            echo "Fabric artifact disabled for this branch; not required or published."
+          else
+            ARTIFACTS=("$PAPER_ARTIFACT" "$FABRIC_ARTIFACT" "$NEOFORGE_ARTIFACT" "$DATAPACK_ARTIFACT")
+          fi
+
+          for ARTIFACT in "${ARTIFACTS[@]}"; do
             if [ ! -f "$ARTIFACT" ]; then
               echo "ERROR: Expected release artifact not found:"
               echo "$ARTIFACT"
@@ -142,11 +161,13 @@ jobs:
           printf '%s\n' "$PLUGIN_YML" | grep -Fxq "main: org.vwtfafa.lockEnd.LockEnd"
           echo "Plugin descriptor and all language resources verified."
 
-          jar tf "$FABRIC_ARTIFACT" | grep -Fxq "fabric.mod.json"
-          jar tf "$FABRIC_ARTIFACT" | grep -Fxq "META-INF/THIRD-PARTY-NOTICES.md"
-          FABRIC_JSON=$(unzip -p "$FABRIC_ARTIFACT" fabric.mod.json)
-          printf '%s\n' "$FABRIC_JSON" | grep -Eq "\"version\"[[:space:]]*:[[:space:]]*\"${VERSION}\""
-          echo "Fabric mod descriptor verified."
+          if [ "$FABRIC" != "false" ]; then
+            jar tf "$FABRIC_ARTIFACT" | grep -Fxq "fabric.mod.json"
+            jar tf "$FABRIC_ARTIFACT" | grep -Fxq "META-INF/THIRD-PARTY-NOTICES.md"
+            FABRIC_JSON=$(unzip -p "$FABRIC_ARTIFACT" fabric.mod.json)
+            printf '%s\n' "$FABRIC_JSON" | grep -Eq "\"version\"[[:space:]]*:[[:space:]]*\"${VERSION}\""
+            echo "Fabric mod descriptor verified."
+          fi
 
           jar tf "$NEOFORGE_ARTIFACT" | grep -Fxq "META-INF/neoforge.mods.toml"
           NEOFORGE_TOML=$(unzip -p "$NEOFORGE_ARTIFACT" META-INF/neoforge.mods.toml)
@@ -166,6 +187,7 @@ jobs:
           PAPER: ${{ steps.config.outputs.paper }}
           JAVA: ${{ steps.config.outputs.java }}
           TYPE: ${{ steps.config.outputs.type }}
+          FABRIC: ${{ steps.config.outputs.fabric }}
           BRANCH: ${{ github.ref_name }}
         run: |
           BUILD_DATE=$(date -u +"%Y-%m-%d %H:%M UTC")
@@ -197,7 +219,28 @@ jobs:
             fi
           fi
 
-          if [ -n "$BASE_TAG" ]; then
+          # Release notes come from the version's CHANGELOG.md section so the
+          # hand-written entries (including known issues) are what gets
+          # published; commit subjects are only a fallback when the section is
+          # missing. This keeps earlier changelog content in the repository and
+          # avoids notes shrinking to the latest push.
+          CHANGELOG_SECTION=$(awk -v version="$VERSION" '
+            index($0, "## [" version "]") == 1 { in_section = 1; next }
+            in_section && index($0, "## [") == 1 { exit }
+            in_section {
+              if (buffer == "" && $0 ~ /^[[:space:]]*$/) next
+              buffer = buffer (buffer == "" ? "" : "\n") $0
+            }
+            END {
+              sub(/\n+$/, "", buffer)
+              print buffer
+            }
+          ' CHANGELOG.md)
+
+          if [ -n "$CHANGELOG_SECTION" ]; then
+            CHANGELOG="$CHANGELOG_SECTION"
+            echo "Using the CHANGELOG.md section for ${VERSION}."
+          elif [ -n "$BASE_TAG" ]; then
             CHANGELOG=$(git log --no-merges --pretty=format:"- %s" "${BASE_TAG}..HEAD")
 
             if [ -z "$CHANGELOG" ]; then
@@ -226,6 +269,20 @@ jobs:
               ;;
           esac
 
+          NEOFORGE=$(grep '^neoForgeVersion=' gradle.properties | head -1 | sed 's/^neoForgeVersion=//' | tr -d ' \r')
+
+          if [ "$FABRIC" = "false" ]; then
+            REQUIREMENTS="Paper or Folia ${PAPER}+, Java ${JAVA} - plus NeoForge ${NEOFORGE}+ mods, or a vanilla server for the datapack"
+            FABRIC_TARGET="Not shipped in this release"
+            FABRIC_STATUS="⛔ Deferred until FastStats publishes a 26.4 SDK"
+            FABRIC_INSTALL="not included in this release (see the changelog known issues)"
+          else
+            REQUIREMENTS="Paper or Folia ${PAPER}+, Java ${JAVA} - plus Fabric (Loader 0.20.1+, Fabric API) or NeoForge ${NEOFORGE}+ mods, or a vanilla server for the datapack"
+            FABRIC_TARGET="Loader 0.20.1+, Fabric API"
+            FABRIC_STATUS="✅ Supported"
+            FABRIC_INSTALL='`lock-end-fabric-'"${VERSION}"'.jar` → `mods/` folder (with Fabric API)'
+          fi
+
           awk -v VERSION="$VERSION" \
             -v TITLE="$TITLE" \
             -v WARNING="$WARNING" \
@@ -234,6 +291,11 @@ jobs:
             -v BRANCH="$BRANCH" \
             -v BASE_LABEL="$BASE_LABEL" \
             -v CHANGELOG="$CHANGELOG" \
+            -v NEOFORGE="$NEOFORGE" \
+            -v REQUIREMENTS="$REQUIREMENTS" \
+            -v FABRIC="$FABRIC_TARGET" \
+            -v FABRIC_STATUS="$FABRIC_STATUS" \
+            -v FABRIC_INSTALL="$FABRIC_INSTALL" \
             -v GITHUB_SHA="$GITHUB_SHA" \
             -v BUILD_DATE="$BUILD_DATE" \
             'function escape_replacement(value) {
@@ -245,6 +307,11 @@ jobs:
               gsub(/@VERSION@/, escape_replacement(VERSION));
               gsub(/@TITLE@/, escape_replacement(TITLE));
               gsub(/@WARNING@/, escape_replacement(WARNING));
+              gsub(/@REQUIREMENTS@/, escape_replacement(REQUIREMENTS));
+              gsub(/@FABRIC_STATUS@/, escape_replacement(FABRIC_STATUS));
+              gsub(/@FABRIC_INSTALL@/, escape_replacement(FABRIC_INSTALL));
+              gsub(/@FABRIC@/, escape_replacement(FABRIC));
+              gsub(/@NEOFORGE@/, escape_replacement(NEOFORGE));
               gsub(/@PAPER@/, escape_replacement(PAPER));
               gsub(/@JAVA@/, escape_replacement(JAVA));
               gsub(/@BRANCH@/, escape_replacement(BRANCH));
@@ -290,11 +357,18 @@ jobs:
           TAG: ${{ steps.release.outputs.tag }}
           VERSION: ${{ steps.version.outputs.version }}
           TYPE: ${{ steps.config.outputs.type }}
+          FABRIC: ${{ steps.config.outputs.fabric }}
         run: |
           PAPER_ARTIFACT="platforms/paper/build/libs/lock-end-${VERSION}.jar"
           FABRIC_ARTIFACT="platforms/fabric/build/libs/lock-end-fabric-${VERSION}.jar"
           NEOFORGE_ARTIFACT="platforms/neoforge/build/libs/lock-end-neoforge-${VERSION}.jar"
           DATAPACK_ARTIFACT="datapack/build/libs/lock-end-datapack-${VERSION}.zip"
+
+          if [ "$FABRIC" = "false" ]; then
+            ARTIFACTS=("$PAPER_ARTIFACT" "$NEOFORGE_ARTIFACT" "$DATAPACK_ARTIFACT")
+          else
+            ARTIFACTS=("$PAPER_ARTIFACT" "$FABRIC_ARTIFACT" "$NEOFORGE_ARTIFACT" "$DATAPACK_ARTIFACT")
+          fi
 
           if [ "$TYPE" = "stable" ]; then
             PRERELEASE=false
@@ -309,10 +383,7 @@ jobs:
 
             gh release upload \
               "$TAG" \
-              "$PAPER_ARTIFACT" \
-              "$FABRIC_ARTIFACT" \
-              "$NEOFORGE_ARTIFACT" \
-              "$DATAPACK_ARTIFACT" \
+              "${ARTIFACTS[@]}" \
               --clobber
 
             gh release edit \
@@ -325,10 +396,7 @@ jobs:
 
             gh release create \
               "$TAG" \
-              "$PAPER_ARTIFACT" \
-              "$FABRIC_ARTIFACT" \
-              "$NEOFORGE_ARTIFACT" \
-              "$DATAPACK_ARTIFACT" \
+              "${ARTIFACTS[@]}" \
               --title "Lock-End ${TAG}" \
               --notes-file release-body.md \
               --prerelease="$PRERELEASE" \
