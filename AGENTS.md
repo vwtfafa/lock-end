@@ -75,7 +75,7 @@ Rules for future architecture work:
 - Do not assume Forge is implemented: its adapter is deliberately deferred
   even though Forge 26.3-66.1.3 compatibility was verified.
 - The Paper compile target follows `paperApiVersion` in `gradle.properties`
-  (Paper 26.4 Build 57 ALPHA). The plugin retains `api-version: 26.3`
+  (Paper 26.4 Build 61 ALPHA). The plugin retains `api-version: 26.3`
   for compatibility with the last verified Folia target, Folia 26.3 Build 30
   (STABLE); the CI server smoke remains Paper 26.3 Build 273.
 
