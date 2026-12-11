@@ -283,6 +283,8 @@ jobs:
             FABRIC_INSTALL='`lock-end-fabric-'"${VERSION}"'.jar` → `mods/` folder (with Fabric API)'
           fi
 
+          export RELEASE_CHANGELOG="$CHANGELOG"
+
           awk -v VERSION="$VERSION" \
             -v TITLE="$TITLE" \
             -v WARNING="$WARNING" \
@@ -290,7 +292,6 @@ jobs:
             -v JAVA="$JAVA" \
             -v BRANCH="$BRANCH" \
             -v BASE_LABEL="$BASE_LABEL" \
-            -v CHANGELOG="$CHANGELOG" \
             -v NEOFORGE="$NEOFORGE" \
             -v REQUIREMENTS="$REQUIREMENTS" \
             -v FABRIC="$FABRIC_TARGET" \
@@ -316,7 +317,7 @@ jobs:
               gsub(/@JAVA@/, escape_replacement(JAVA));
               gsub(/@BRANCH@/, escape_replacement(BRANCH));
               gsub(/@BASE_LABEL@/, escape_replacement(BASE_LABEL));
-              gsub(/@CHANGELOG@/, escape_replacement(CHANGELOG));
+              gsub(/@CHANGELOG@/, escape_replacement(ENVIRON["RELEASE_CHANGELOG"]));
               gsub(/@GITHUB_SHA@/, escape_replacement(GITHUB_SHA));
               gsub(/@BUILD_DATE@/, escape_replacement(BUILD_DATE));
               print
