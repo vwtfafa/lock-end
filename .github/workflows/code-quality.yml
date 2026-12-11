@@ -237,7 +237,20 @@ jobs:
         run: |
           mkdir -p platforms/fabric/run
           printf 'eula=true\n' > platforms/fabric/run/eula.txt
-          timeout 900 ./gradlew :platforms:fabric:runServer --no-daemon --console=plain < /dev/null > fabric-run.log 2>&1 || true
+          run_fabric() {
+            timeout 900 ./gradlew :platforms:fabric:runServer --no-daemon --console=plain < /dev/null > fabric-run.log 2>&1 || true
+          }
+          # Same transient-resolution retry as the NeoForge job.
+          transient_dependency_failure() {
+            grep -Eq 'Could not resolve plugin artifact|Could not GET|Read timed out|Remote host terminated the handshake' fabric-run.log
+          }
+          run_fabric
+          if ! grep -Fq 'EndLock (Fabric) initialized' fabric-run.log \
+            && ! grep -Fq 'requires any version between 26.3 (inclusive) and 26.4- (exclusive)' fabric-run.log \
+            && transient_dependency_failure; then
+            echo "Transient dependency resolution failure; retrying the boot smoke once."
+            run_fabric
+          fi
           # Known blocker until upstream publishes a 26.4 SDK: the bundled
           # FastStats 0.33.0+mc26.3 declares minecraft [26.3,26.4), so Fabric
           # Loader aborts. Only that exact resolution error is accepted; every
@@ -285,7 +298,20 @@ jobs:
         run: |
           mkdir -p platforms/neoforge/run
           printf 'eula=true\n' > platforms/neoforge/run/eula.txt
-          timeout 900 ./gradlew :platforms:neoforge:runServer --no-daemon --console=plain < /dev/null > neoforge-run.log 2>&1 || true
+          run_neoforge() {
+            timeout 900 ./gradlew :platforms:neoforge:runServer --no-daemon --console=plain < /dev/null > neoforge-run.log 2>&1 || true
+          }
+          # Dependency resolution on hosted runners occasionally fails before the
+          # server starts (TLS handshake or plugin-portal hiccup). Retry once,
+          # but only for those signatures; a real build failure still fails.
+          transient_dependency_failure() {
+            grep -Eq 'Could not resolve plugin artifact|Could not GET|Read timed out|Remote host terminated the handshake' neoforge-run.log
+          }
+          run_neoforge
+          if ! grep -Fq 'EndLock (NeoForge) initialized' neoforge-run.log && transient_dependency_failure; then
+            echo "Transient dependency resolution failure; retrying the boot smoke once."
+            run_neoforge
+          fi
           grep -Fq 'EndLock (NeoForge) initialized' neoforge-run.log || {
             cat neoforge-run.log
             echo "NeoForge smoke test did not observe the EndLock init line."
