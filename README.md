@@ -11,9 +11,10 @@ Paper/Folia plugin, Fabric and NeoForge mods, and a limited vanilla datapack.
 
 | Platform | Target | Artifact | Status |
 |---|---|---|---|
-| Paper / Folia | Minecraft 26.3 | `lock-end-<version>.jar` | Production baseline |
-| Fabric | Minecraft 26.3 | `lock-end-fabric-<version>.jar` | Singleplayer verified; CI smoke-tested |
-| NeoForge | Minecraft 26.3 | `lock-end-neoforge-<version>.jar` | Singleplayer verified; client joined a Paper server |
+| Paper | Minecraft 26.4 (Paper API build 61-alpha) | `lock-end-<version>.jar` | ALPHA target; console-verified |
+| Folia | Minecraft 26.3 (Build 30 STABLE) | `lock-end-<version>.jar` | Console-verified; no 26.4 build published |
+| Fabric | Minecraft 26.4 | `lock-end-fabric-<version>.jar` | Compile-verified; not shipped in the 4.2.0 beta (FastStats 26.3 SDK blocks the boot) |
+| NeoForge | Minecraft 26.4 (NeoForge 26.4.0.16-beta) | `lock-end-neoforge-<version>.jar` | Boot-verified on the 26.4 beta; FastStats paused until a 26.4 SDK ships |
 | Vanilla datapack | Vanilla | `lock-end-datapack-<version>.zip` | Limited feature set; in-game verification pending |
 
 Forge is not currently supported. The datapack cannot prevent travel before it
@@ -67,18 +68,23 @@ Download the artifact for your platform from
 or datapack using the standard location for that platform, then restart or
 reload the world/server.
 
-Paper/Folia targets Minecraft 26.3 and Java 25. Fabric and NeoForge target
-Minecraft 26.3. See the platform notes above for current verification status.
-The client-optional label means clients do not need the mod to join a
-multiplayer server. Fabric and NeoForge are verified in singleplayer.
-NeoForge also joined a Paper 26.3 server. Multiplayer End locking is enforced
-server-side.
+Paper, Fabric and NeoForge target the Minecraft 26.4 release and Java 25;
+Folia remains on Minecraft 26.3. The Paper plugin keeps API version 26.3 as its
+minimum for the verified Folia baseline. See the platform notes above for
+current verification status. Fabric is compile-verified on 26.4 but does not
+boot there yet: FastStats has no 26.4 mod SDK, and the bundled 26.3 SDK is
+rejected by Fabric Loader on 26.4. Fabric's in-game and singleplayer
+verification was on 26.3. NeoForge runs on the 26.4 beta with the same FastStats
+SDK only on the compile classpath, so metrics and error tracking stay paused
+there until upstream publishes a 26.4 artifact; its in-game verification was on
+26.3. The client-optional label means clients do not need the mod to join a
+multiplayer server. Multiplayer End locking is enforced server-side.
 
 ## Metrics
 
 FastStats metrics and context-aware error reports are enabled on Paper/Folia,
 Fabric, and NeoForge. The Fabric and NeoForge adapters configure FastStats on
-dedicated servers only; physical clients stay uninstrumented. Set
+both client and dedicated-server runtimes, including singleplayer. Set
 `LOCKEND_FASTSTATS_TOKEN` in the server environment to override the bundled
 public project token. Reports may include platform details and error messages
 or stack traces. Paper/Folia also retains bStats for the initial releases;

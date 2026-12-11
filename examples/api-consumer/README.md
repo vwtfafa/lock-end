@@ -48,7 +48,7 @@ Build the main project first so its 3.1 release JAR is present:
 
 ```powershell
 .\gradlew.bat :platforms:paper:shadowJar --no-daemon
-# -> platforms\paper\build\libs\lock-end-4.1.0.jar
+# -> platforms\paper\build\libs\lock-end-4.2.0.jar
 ```
 
 The consumer uses `..\..\platforms\paper\build\libs\lock-end-*.jar` as a
@@ -70,7 +70,7 @@ The standalone JAR is written to
 ## Run
 
 1. Put the consumer JAR and EndLock JAR in the `plugins/` directory of a
-   Paper 26.3 or Folia 26.3 Build 6 (ALPHA) server.
+   Paper 26.3 or Folia 26.3 Build 30 (STABLE) server.
 2. Start the server and inspect the log for startup status, status ticks,
    and event entries after console commands such as `/endlock lock` and
    `/endlock unlock`.

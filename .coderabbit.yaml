@@ -94,7 +94,7 @@ reviews:
 
     - path: ".github/workflows/**"
       instructions: |
-        CI pins Paper 26.3 Build 263 and Folia 26.3 Build 6 (ALPHA). Smoke-test download URLs
+        CI pins Paper 26.3 Build 273 and Folia 26.3 Build 30. Smoke-test download URLs
         need matching SHA-256 hashes. Flag unpinned actions or weakened permissions.
 
     - path: "gradle.properties"

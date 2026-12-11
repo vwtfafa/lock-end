@@ -43,20 +43,20 @@ Locks the End dimension on dedicated servers and in singleplayer
 across platforms.
 '''
 
-## Lock-End depends on NeoForge 26.3 (the toolchain version we compiled
+## Lock-End depends on NeoForge 26.4 (the toolchain version we compiled
 ## against, keeping the -dev runtime with every newer build of the same
 ## Minecraft release).
 [[dependencies.lockend]]
     modId="neoforge"
     type="required"
-    versionRange="[26.3.0.101,)"
+    versionRange="[26.4.0.0-beta,)"
     ordering="NONE"
     side="BOTH"
 
-## Lock-End only targets Minecraft 26.3; other releases get their own builds.
+## Lock-End only targets Minecraft 26.4; other releases get their own builds.
 [[dependencies.lockend]]
     modId="minecraft"
     type="required"
-    versionRange="[26.3]"
+    versionRange="[26.4]"
     ordering="NONE"
     side="BOTH"

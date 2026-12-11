@@ -34,17 +34,16 @@ val sharedModules by configurations.creating {
 
 dependencies {
     minecraft("com.mojang:minecraft:$fabricMinecraftVersion")
-    // Official Mojang mappings are the Loom default and the documented
-    // approach for Minecraft 26.3 (no Yarn mappings exist for it; verified
-    // against meta.fabricmc.net/v2/versions/yarn/26.3 and the example mod).
+    // Official Mojang mappings are Loom's default; no Yarn mappings are
+    // published for the 26.4 release candidate.
     implementation("net.fabricmc:fabric-loader:$fabricLoaderVersion")
     implementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
     implementation("dev.faststats.metrics:fabric:$fastStatsVersion+mc$fastStatsMinecraftVersion")
     include("dev.faststats.metrics:fabric:$fastStatsVersion+mc$fastStatsMinecraftVersion")
 
     // Optional Mod Menu API for the info screen entrypoint; never bundled.
-    // Loom 1.19 / MC 26.3 no longer exposes modCompileOnly; compileOnly is
-    // enough because Mod Menu is not remapped into the distributable jar.
+    // compileOnly is enough because Mod Menu is not remapped into the
+    // distributable jar.
     compileOnly("com.terraformersmc:modmenu:$modmenuVersion")
 
     // Shared Lock-End modules (also merged into the distribution jar below).
@@ -85,10 +84,8 @@ tasks {
         }
     }
 
-    // Loom 1.19 for Minecraft 26.3 needs no remapping at all (vanilla is
-    // unobfuscated with official names, no Yarn mappings exist and no
-    // remap* tasks are registered), so the plain jar becomes the dev
-    // artifact and the shadow jar is the distributable mod.
+    // The plain jar becomes the dev artifact and the shadow jar is the
+    // distributable mod.
     jar {
         archiveClassifier.set("dev")
     }
