@@ -393,6 +393,9 @@ as a "translation" without noting it.
 3. Run the full build and both server smoke tests.
 4. Commit as `chore(release): ...`; do not tag or publish unless asked.
 
+The `26.4` branch does not auto-release: run the release workflow manually
+(`gh workflow run release.yml --ref 26.4`) when the beta should go out.
+
 ---
 
 ## 9. Definition of done

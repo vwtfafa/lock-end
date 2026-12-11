@@ -5,9 +5,11 @@ on:
     branches:
       - master
       - beta
-      - "26.4"
       - v2.0
       - feature/multiplatform-core
+  # The 26.4 branch publishes its beta on demand: run this workflow on that
+  # ref (gh workflow run release.yml --ref 26.4) when the beta is ready.
+  workflow_dispatch:
 
 defaults:
   run:

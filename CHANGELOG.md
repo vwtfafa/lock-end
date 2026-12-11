@@ -30,7 +30,8 @@ All notable changes to this project will be documented in this file.
 - GitHub release notes are generated from this file: the workflow publishes the
   matching `## [<version>]` section instead of a commit-subject list, and older
   sections stay in the repository. The `26.4` branch is a beta release branch
-  that publishes the Paper/Folia plugin, the NeoForge mod and the datapack.
+  that publishes the Paper/Folia plugin, the NeoForge mod and the datapack, and
+  it releases on demand instead of on every push.
 
 ### Known issues
 - Fabric 26.4 is compile-verified but does not boot yet: the bundled FastStats
