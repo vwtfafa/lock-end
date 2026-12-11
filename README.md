@@ -11,10 +11,10 @@ Paper/Folia plugin, Fabric and NeoForge mods, and a limited vanilla datapack.
 
 | Platform | Target | Artifact | Status |
 |---|---|---|---|
-| Paper | Minecraft 26.4 (Paper API build 57-alpha) | `lock-end-<version>.jar` | ALPHA target; console-verified |
+| Paper | Minecraft 26.4 (Paper API build 61-alpha) | `lock-end-<version>.jar` | ALPHA target; console-verified |
 | Folia | Minecraft 26.3 (Build 30 STABLE) | `lock-end-<version>.jar` | Console-verified; no 26.4 build published |
-| Fabric | Minecraft 26.4 | `lock-end-fabric-<version>.jar` | Compile-verified; boot blocked by the FastStats 26.3 SDK |
-| NeoForge | Minecraft 26.4 (NeoForge 26.4.0.2-beta) | `lock-end-neoforge-<version>.jar` | Boot-verified on the 26.4 beta; FastStats paused until a 26.4 SDK ships |
+| Fabric | Minecraft 26.4 | `lock-end-fabric-<version>.jar` | Compile-verified; not shipped in the 4.2.0 beta (FastStats 26.3 SDK blocks the boot) |
+| NeoForge | Minecraft 26.4 (NeoForge 26.4.0.16-beta) | `lock-end-neoforge-<version>.jar` | Boot-verified on the 26.4 beta; FastStats paused until a 26.4 SDK ships |
 | Vanilla datapack | Vanilla | `lock-end-datapack-<version>.zip` | Limited feature set; in-game verification pending |
 
 Forge is not currently supported. The datapack cannot prevent travel before it

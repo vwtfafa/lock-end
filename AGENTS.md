@@ -1,4 +1,4 @@
-﻿# AGENTS.md
+# AGENTS.md
 
 Working agreement for AI coding agents (OpenCode, Claude Code, Codex, ...) in this
 repository. It records how we work on EndLock. `gradle.properties`, `plugin.yml` and
@@ -17,9 +17,9 @@ authoritative project instruction document.
 | Product | EndLock - Paper/Folia plugin that locks access to the End dimension |
 | Main class | `org.vwtfafa.lockEnd.LockEnd` |
 | Language | Java 25 (`targetJavaVersion = 25` in `build.gradle.kts`) |
-| Server API | Paper 26.4, `io.papermc.paper:paper-api:26.4.build.57-alpha` |
+| Server API | Paper 26.4, `io.papermc.paper:paper-api:26.4.build.61-alpha` |
 | Minecraft | Paper/Fabric/NeoForge 26.4; Folia 26.3 (`api-version: '26.3'`) |
-| Build | Gradle 9.9.3 wrapper, Java toolchain 25 |
+| Build | Gradle 9.9.4 wrapper, Java toolchain 25 |
 | Text API | Adventure (bundled with `paper-api`), MiniMessage |
 | Platforms | Paper 26.4 (ALPHA API build) and Folia 26.3 Build 30 (STABLE; `folia-supported: true`) |
 | Optional deps | PlaceholderAPI 2.12.3 (`compileOnly` + `softdepend`), bStats 3.2.1 (shaded, relocated) |
@@ -49,7 +49,7 @@ registration). `platforms/fabric/` is the Fabric mod adapter (Loom,
 Mojang-name mappings for MC 26.4, JSON persistence in the config dir,
 arrival-bounce plus tick-scan End guard, shared schedule/history/evacuate/
 undo/reason/reload surface under `/endlock`). `platforms/neoforge/` is the
-NeoForge adapter (NeoForge 26.4.0.2-beta, ModDevGradle 2, mod id `lockend`,
+NeoForge adapter (NeoForge 26.4.0.16-beta, ModDevGradle 2, mod id `lockend`,
 pre-travel veto via the cancellable `EntityTravelToDimensionEvent`, same
 operational command surface as Fabric). `datapack/` is a deliberately
 limited vanilla implementation (op-called `lockend:*` functions, persistent
@@ -153,8 +153,8 @@ Before writing code that uses an unfamiliar, uncertain, or version-sensitive API
 The resolved dependency in the Gradle cache can be inspected without the website:
 
 ```powershell
-$jar = Get-ChildItem "$env:USERPROFILE\.gradle\caches\modules-2\files-2.1\io.papermc.paper\paper-api\26.4.build.57-alpha" `
-    -Recurse -Filter "paper-api-26.4.build.57-alpha.jar" | Select-Object -First 1
+$jar = Get-ChildItem "$env:USERPROFILE\.gradle\caches\modules-2\files-2.1\io.papermc.paper\paper-api\26.4.build.61-alpha" `
+    -Recurse -Filter "paper-api-26.4.build.61-alpha.jar" | Select-Object -First 1
 javap -classpath $jar.FullName org.bukkit.entity.Player
 ```
 
@@ -385,7 +385,10 @@ as a "translation" without noting it.
 
 ### Preparing a release
 
-1. Bump the version and changelog.
+1. Bump the version and changelog. The release workflow publishes the matching
+   `## [<version>]` section of `CHANGELOG.md` as the GitHub release notes (commit
+   subjects are only the fallback), so the section must stand on its own and keep
+   the known issues it mentions. Never delete older sections.
 2. Align README, Modrinth, and CI pins.
 3. Run the full build and both server smoke tests.
 4. Commit as `chore(release): ...`; do not tag or publish unless asked.

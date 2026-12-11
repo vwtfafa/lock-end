@@ -10,9 +10,9 @@ All notable changes to this project will be documented in this file.
   Error tracking is now scoped to Lock-End frames, so uncaught exceptions from
   other mods are no longer reported under the Lock-End project.
 - Paper API and local Paper server target the Minecraft 26.4 release (Paper
-  API build 57-alpha); Fabric targets Minecraft 26.4 with Fabric API
-  0.169.3+26.4 and Mod Menu 22.0.0-rc.1. NeoForge moves to the published
-  26.4.0.2-beta with ModDevGradle 2.0.150. Folia stays on its published
+  API build 61-alpha); Fabric targets Minecraft 26.4 with Fabric API
+  0.169.3+26.4.1 and Mod Menu 22.0.0-rc.1. NeoForge moves to the published
+  26.4.0.16-beta with ModDevGradle 2.0.150. Folia stays on its published
   26.3 Build 30; no Folia 26.4 build exists.
 - NeoForge 26.4 only accepts a `PermissionProviderCheck` as a Brigadier command
   requirement, and that check cannot see the issuing player. The `/endlock`
@@ -24,13 +24,19 @@ All notable changes to this project will be documented in this file.
   `minecraftVersion("26.3")` explicitly instead of inheriting 26.4 from
   `runServer`. Checkstyle is now 14.5.0, and the SpotBugs Gradle plugin pin
   (6.5.15) matches the version buildSrc already resolved. The console smoke
-  (`status`, `history status`, `stats`) passes on Paper 26.4 Build 57, Paper
+  (`status`, `history status`, `stats`) passes on Paper 26.4 Build 61, Paper
   26.3 Build 273 and Folia 26.3 Build 30.
+- GitHub release notes are generated from this file: the workflow publishes the
+  matching `## [<version>]` section instead of a commit-subject list, and older
+  sections stay in the repository. The `26.4` branch is a beta release branch
+  that publishes the Paper/Folia plugin, the NeoForge mod and the datapack.
 
 ### Known issues
 - Fabric 26.4 is compile-verified but does not boot yet: the bundled FastStats
   `0.33.0+mc26.3` SDK declares `minecraft: ">=26.3 <26.4-"`, which Fabric
-  Loader rejects on 26.4. NeoForge carries the same SDK as compileOnly for that
+  Loader rejects on 26.4. The 4.2.0 beta therefore ships the Paper/Folia plugin
+  and the NeoForge mod; the Fabric jar stays unpublished until upstream
+  publishes a 26.4 SDK. NeoForge carries the same SDK as compileOnly for that
   reason, so its metrics and error tracking are paused and it logs "FastStats
   is paused for this NeoForge build" until upstream publishes a 26.4 artifact.
   `fastStatsMinecraftVersion` moves to 26.4 for both adapters once it exists;
