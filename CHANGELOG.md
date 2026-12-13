@@ -10,10 +10,10 @@ All notable changes to this project will be documented in this file.
   Error tracking is now scoped to Lock-End frames, so uncaught exceptions from
   other mods are no longer reported under the Lock-End project.
 - Paper API and local Paper server target the Minecraft 26.4 release (Paper
-  API build 61-alpha); Fabric targets Minecraft 26.4 with Fabric API
+  API build 65-alpha); Fabric targets Minecraft 26.4 with Fabric API
   0.169.3+26.4.1 and Mod Menu 22.0.0-rc.1. NeoForge moves to the published
-  26.4.0.16-beta with ModDevGradle 2.0.150 (dev-server boot verified, FastStats
-  paused). Folia stays on its published
+  26.4.0.25-beta with ModDevGradle 2.0.150 (the 26.4.0.16-beta dev server was
+  boot verified, FastStats paused). Folia stays on its published
   26.3 Build 30; no Folia 26.4 build exists.
 - NeoForge 26.4 only accepts a `PermissionProviderCheck` as a Brigadier command
   requirement, and that check cannot see the issuing player. The `/endlock`
