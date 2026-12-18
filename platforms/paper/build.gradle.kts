@@ -34,7 +34,7 @@ dependencies {
 
 tasks {
     runServer {
-        minecraftVersion("26.4")
+        minecraftVersion("26.4.1")
     }
 
     jar {
@@ -67,8 +67,8 @@ tasks {
 
 // Local Folia test server remains pinned to Folia 26.3 Build 30 (STABLE);
 // no Folia 26.4 build is published yet. The Minecraft version has to be set
-// explicitly: runFolia otherwise inherits 26.4 from runServer and would ask
-// the Folia API for a 26.4 build 30 that does not exist.
+// explicitly: runFolia otherwise inherits 26.4.1 from runServer and would ask
+// the Folia API for a 26.4.1 build 30 that does not exist.
 runPaper.folia.registerTask {
     minecraftVersion("26.3")
     build(30)

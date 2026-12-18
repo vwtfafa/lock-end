@@ -17,11 +17,11 @@ authoritative project instruction document.
 | Product | EndLock - Paper/Folia plugin that locks access to the End dimension |
 | Main class | `org.vwtfafa.lockEnd.LockEnd` |
 | Language | Java 25 (`targetJavaVersion = 25` in `build.gradle.kts`) |
-| Server API | Paper 26.4, `io.papermc.paper:paper-api:26.4.build.65-alpha` |
-| Minecraft | Paper/Fabric/NeoForge 26.4; Folia 26.3 (`api-version: '26.3'`) |
+| Server API | Paper 26.4.1, `io.papermc.paper:paper-api:26.4.1.build.74-alpha` |
+| Minecraft | Paper/Fabric/NeoForge 26.4.1; Folia 26.3 (`api-version: '26.3'`) |
 | Build | Gradle 9.9.4 wrapper, Java toolchain 25 |
 | Text API | Adventure (bundled with `paper-api`), MiniMessage |
-| Platforms | Paper 26.4 (ALPHA API build) and Folia 26.3 Build 30 (STABLE; `folia-supported: true`) |
+| Platforms | Paper 26.4.1 (ALPHA API build) and Folia 26.3 Build 30 (STABLE; `folia-supported: true`) |
 | Optional deps | PlaceholderAPI 2.12.3 (`compileOnly` + `softdepend`), bStats 3.2.1 (shaded, relocated) |
 | Quality gates | JUnit 6.1.3, Checkstyle 14.5.0, SpotBugs 4.10.5 |
 | Branch | `26.4` is the active integration branch, `master` is the default branch; remote `origin` = `vwtfafa/lock-end` |
@@ -45,11 +45,11 @@ state via `LockStateManager`, change dispatch, strict schedule helpers,
 platform contracts) exist without platform dependencies. The Paper plugin
 lives in `platforms/paper/` connected to the shared core (state, persistence
 via `ConfigLockStateRepository`, scheduling helpers, shared 4.x API service
-registration). `platforms/fabric/` is the Fabric mod adapter (Loom,
-Mojang-name mappings for MC 26.4, JSON persistence in the config dir,
+registration). `platforms/fabric/` is the Fabric mod adapter (Loom 1.20.2,
+Mojang-name mappings for MC 26.4.1, JSON persistence in the config dir,
 arrival-bounce plus tick-scan End guard, shared schedule/history/evacuate/
 undo/reason/reload surface under `/endlock`). `platforms/neoforge/` is the
-NeoForge adapter (NeoForge 26.4.0.25-beta, ModDevGradle 2, mod id `lockend`,
+NeoForge adapter (NeoForge 26.4.1.1-beta, ModDevGradle 2, mod id `lockend`,
 pre-travel veto via the cancellable `EntityTravelToDimensionEvent`, same
 operational command surface as Fabric). `datapack/` is a deliberately
 limited vanilla implementation (op-called `lockend:*` functions, persistent
@@ -75,7 +75,7 @@ Rules for future architecture work:
 - Do not assume Forge is implemented: its adapter is deliberately deferred
   even though Forge 26.3-66.1.3 compatibility was verified.
 - The Paper compile target follows `paperApiVersion` in `gradle.properties`
-  (Paper 26.4 Build 65 ALPHA). The plugin retains `api-version: 26.3`
+  (Paper 26.4.1 Build 74 ALPHA). The plugin retains `api-version: 26.3`
   for compatibility with the last verified Folia target, Folia 26.3 Build 30
   (STABLE); the CI server smoke remains Paper 26.3 Build 273.
 
@@ -119,9 +119,9 @@ Rules for future architecture work:
 - Adventure Javadoc: <https://jd.advntr.dev/api/latest/>
 - PaperMC repository / builds: <https://repo.papermc.io/> and <https://papermc.io/downloads/paper>
 
-### Developing against Paper 26.4
+### Developing against Paper 26.4.1
 
-- Keep the configured Paper 26.4 build as the compile target and use its API sources as the
+- Keep the configured Paper 26.4.1 build as the compile target and use its API sources as the
   source of truth. Do not use APIs from another version based on memory or
   examples written for a different release.
 - Look for Paper APIs that can meaningfully improve a requested feature,
@@ -153,8 +153,8 @@ Before writing code that uses an unfamiliar, uncertain, or version-sensitive API
 The resolved dependency in the Gradle cache can be inspected without the website:
 
 ```powershell
-$jar = Get-ChildItem "$env:USERPROFILE\.gradle\caches\modules-2\files-2.1\io.papermc.paper\paper-api\26.4.build.65-alpha" `
-    -Recurse -Filter "paper-api-26.4.build.65-alpha.jar" | Select-Object -First 1
+$jar = Get-ChildItem "$env:USERPROFILE\.gradle\caches\modules-2\files-2.1\io.papermc.paper\paper-api\26.4.1.build.74-alpha" `
+    -Recurse -Filter "paper-api-26.4.1.build.74-alpha.jar" | Select-Object -First 1
 javap -classpath $jar.FullName org.bukkit.entity.Player
 ```
 
@@ -185,10 +185,10 @@ document why the deprecated API is the only option.
   scheduler, and never touch the Bukkit API from an async thread.
 - **Commands:** registered as a native Brigadier tree through Paper's lifecycle API
   (`EndLockCommand#buildNode`). Do not add commands to `plugin.yml`.
-- **Mod platforms (Minecraft 26.4):** use
+- **Mod platforms (Minecraft 26.4.1):** use
   `net.minecraft.commands.arguments.StringArgument` and `IntegerArgument` instead
   of the Brigadier `StringArgumentType`/`IntegerArgumentType`; the latter are not
-  serializable for the suggestion tree in 26.4. NeoForge requirements must be a
+  serializable for the suggestion tree in 26.4.1. NeoForge requirements must be a
   `PermissionProviderCheck` (a plain lambda aborts server startup), so enforce
   `lockend.*` nodes inside the executor via `LockEndPermissions.hasNode`.
 - **Events:** use Paper events where they exist (`io.papermc.paper.event.*`). Keep
@@ -262,7 +262,7 @@ Rules:
 ### Local servers
 
 ```powershell
-.\gradlew.bat runServer --no-daemon   # Paper 26.4, run/
+.\gradlew.bat runServer --no-daemon   # Paper 26.4.1, run/
 .\gradlew.bat runFolia --no-daemon    # Folia 26.3 Build 30 (STABLE), run/folia/
 ```
 
@@ -276,7 +276,8 @@ at minimum:
 
 CI smoke-tests Paper 26.3 Build 273 and Folia 26.3 Build 30 (STABLE); this
 preserves the known minimum-version/Folia baseline while Paper compiles against
-the Minecraft 26.4 release. Keep both green; Folia support is not theoretical.
+the Minecraft 26.4.1 patch release. Keep both green; Folia support is not
+theoretical.
 
 ---
 

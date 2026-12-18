@@ -8,9 +8,9 @@ import org.vwtfafa.lockend.core.ErrorProvenance;
 
 /**
  * FastStats startup for the NeoForge adapter. Kept out of
- * {@link LockEndNeoForgeMod} so the mod class never links against the optional
- * SDK: it is compileOnly on NeoForge because FastStats publishes no 26.4
- * artifact yet, and the 26.3 artifact rejects Minecraft 26.4 at load time.
+ * {@link LockEndNeoForgeMod} so the mod class never links against the SDK
+ * directly: the NeoForge artifact is bundled via JarJar, and the published
+ * 0.33.1+mc26.4 SDK declares minecraft [26.4,26.5), which covers 26.4.1.
  */
 final class NeoForgeFastStats {
 

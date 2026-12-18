@@ -1,6 +1,6 @@
 plugins {
     id("lockend.java-conventions")
-    id("net.fabricmc.fabric-loom") version "1.19.7"
+    id("net.fabricmc.fabric-loom") version "1.20.2"
     id("com.gradleup.shadow") version "9.6.1"
 }
 
@@ -35,7 +35,7 @@ val sharedModules by configurations.creating {
 dependencies {
     minecraft("com.mojang:minecraft:$fabricMinecraftVersion")
     // Official Mojang mappings are Loom's default; no Yarn mappings are
-    // published for the 26.4 release candidate.
+    // published for the 26.4.1 release line.
     implementation("net.fabricmc:fabric-loader:$fabricLoaderVersion")
     implementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
     implementation("dev.faststats.metrics:fabric:$fastStatsVersion+mc$fastStatsMinecraftVersion")

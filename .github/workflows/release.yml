@@ -274,13 +274,13 @@ jobs:
           NEOFORGE=$(grep '^neoForgeVersion=' gradle.properties | head -1 | sed 's/^neoForgeVersion=//' | tr -d ' \r')
 
           if [ "$FABRIC" = "false" ]; then
-            REQUIREMENTS="Paper or Folia ${PAPER}+, Java ${JAVA} - plus NeoForge ${NEOFORGE}+ mods, or a vanilla server for the datapack"
+            REQUIREMENTS="Paper ${PAPER}+ or Folia 26.3+, Java ${JAVA} - plus NeoForge ${NEOFORGE}+ mods, or a vanilla server for the datapack"
             FABRIC_TARGET="Not shipped in this release"
-            FABRIC_STATUS="⛔ Deferred until FastStats publishes a 26.4 SDK"
-            FABRIC_INSTALL="not included in this release (see the changelog known issues)"
+            FABRIC_STATUS="⛔ Not included in this release"
+            FABRIC_INSTALL="not included in this release"
           else
-            REQUIREMENTS="Paper or Folia ${PAPER}+, Java ${JAVA} - plus Fabric (Loader 0.20.1+, Fabric API) or NeoForge ${NEOFORGE}+ mods, or a vanilla server for the datapack"
-            FABRIC_TARGET="Loader 0.20.1+, Fabric API"
+            REQUIREMENTS="Paper ${PAPER}+ or Folia 26.3+, Java ${JAVA} - plus Fabric (Loader 0.20.1+, Fabric API) or NeoForge ${NEOFORGE}+ mods, or a vanilla server for the datapack"
+            FABRIC_TARGET="Minecraft 26.4.1, Loader 0.20.1+, Fabric API"
             FABRIC_STATUS="✅ Supported"
             FABRIC_INSTALL='`lock-end-fabric-'"${VERSION}"'.jar` → `mods/` folder (with Fabric API)'
           fi

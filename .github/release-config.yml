@@ -11,9 +11,8 @@ branches:
 
   "26.4":
     type: beta
-    paper: "26.4"
+    paper: "26.4.1"
     java: "25"
-    fabric: "false"
 
   feature/multiplatform-core:
     type: beta

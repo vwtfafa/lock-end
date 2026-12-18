@@ -219,7 +219,7 @@ public class LockEndNeoForgeMod {
     /** Creates the FastStats context when the SDK is on the classpath. */
     private void configureFastStats() {
         if (!isFastStatsPresent()) {
-            LOGGER.info("FastStats is paused for this NeoForge build: no 26.4 SDK is published yet.");
+            LOGGER.info("FastStats is unavailable on this runtime; metrics and error tracking stay paused.");
             return;
         }
         String token = System.getenv(FASTSTATS_TOKEN_ENV);
@@ -231,7 +231,7 @@ public class LockEndNeoForgeMod {
     }
 
     /**
-     * @return whether the optional FastStats SDK is on the runtime classpath;
+     * @return whether the FastStats SDK is on the runtime classpath;
      *         resolved by name so this class never links against it
      */
     private static boolean isFastStatsPresent() {

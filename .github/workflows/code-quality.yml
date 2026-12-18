@@ -246,19 +246,9 @@ jobs:
           }
           run_fabric
           if ! grep -Fq 'EndLock (Fabric) initialized' fabric-run.log \
-            && ! grep -Fq 'requires any version between 26.3 (inclusive) and 26.4- (exclusive)' fabric-run.log \
             && transient_dependency_failure; then
             echo "Transient dependency resolution failure; retrying the boot smoke once."
             run_fabric
-          fi
-          # Known blocker until upstream publishes a 26.4 SDK: the bundled
-          # FastStats 0.33.0+mc26.3 declares minecraft [26.3,26.4), so Fabric
-          # Loader aborts. Only that exact resolution error is accepted; every
-          # other failure still fails the job.
-          if grep -Fq 'requires any version between 26.3 (inclusive) and 26.4- (exclusive)' fabric-run.log; then
-            echo "Known blocker: FastStats has no 26.4 build yet."
-            echo "The Fabric jar is not part of the 4.2.0 beta; see CHANGELOG known issues."
-            exit 0
           fi
           grep -Fq 'EndLock (Fabric) initialized' fabric-run.log || {
             cat fabric-run.log
@@ -317,9 +307,9 @@ jobs:
             echo "NeoForge smoke test did not observe the EndLock init line."
             exit 1
           }
-          grep -Eq 'FastStats metrics and error tracking enabled\.|FastStats is paused' neoforge-run.log || {
+          grep -Fq 'FastStats metrics and error tracking enabled.' neoforge-run.log || {
             cat neoforge-run.log
-            echo "NeoForge smoke test did not observe a FastStats status line."
+            echo "NeoForge smoke test did not observe the FastStats activation line."
             exit 1
           }
           echo "EndLock (NeoForge) booted on the dev dedicated server."
