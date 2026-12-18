@@ -9,6 +9,11 @@ branches:
     paper: "26.3"
     java: "25"
 
+  "26.4":
+    type: beta
+    paper: "26.4.1"
+    java: "25"
+
   feature/multiplatform-core:
     type: beta
     paper: "26.3"

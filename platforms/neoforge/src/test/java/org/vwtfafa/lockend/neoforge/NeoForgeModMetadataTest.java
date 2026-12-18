@@ -27,7 +27,8 @@ class NeoForgeModMetadataTest {
         assertTrue(toml.contains("iconFile=\"lockend.png\""));
         assertTrue(toml.contains("logoFile=\"lockend.png\""));
 
-        assertTrue(toml.contains("versionRange=\"[26.3.0.101,)\"")
-                || toml.contains("modId=\"neoforge\""));
+        assertTrue(toml.contains("modId=\"neoforge\""));
+        assertTrue(toml.contains("versionRange=\"[26.4.1.0-beta,)\""));
+        assertTrue(toml.contains("versionRange=\"[26.4.1]\""));
     }
 }

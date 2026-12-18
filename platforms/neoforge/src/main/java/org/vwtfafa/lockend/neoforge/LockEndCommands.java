@@ -2,17 +2,17 @@ package org.vwtfafa.lockend.neoforge;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.suggestion.Suggestions;
-import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestLiteralString;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import org.vwtfafa.lockend.api.LockAction;
 import org.vwtfafa.lockend.core.LockStateManager;
 import org.vwtfafa.lockend.core.ScheduleSupport;
@@ -23,10 +23,8 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 
 /**
  * The NeoForge side of the Lock-End command surface, matching the Paper
@@ -39,8 +37,10 @@ import java.util.concurrent.CompletableFuture;
  * {@code lockend.undo}; {@code /endlock history} requires
  * {@code lockend.history}; {@code /endlock reload} requires
  * {@code lockend.reload}; and {@code /endlock status|stats} are public.
- * Defaults fall back to the vanilla admin/op permission; console sources
- * always pass the command predicates.
+ * Defaults fall back to the vanilla admin/op permission. Every branch is
+ * visible in the tree and the named node is enforced when it runs, because
+ * NeoForge 26.4 only accepts a {@code PermissionProviderCheck} as a Brigadier
+ * requirement.
  *
  * <p>Player-facing feedback resolves through the shared message keys, so a
  * {@code config/lock-end-messages.json} override file controls every line
@@ -84,54 +84,95 @@ final class LockEndCommands {
         dispatcher.register(Commands.literal(COMMAND_NAME)
                 .then(Commands.literal("status").executes(this::executeStatus))
                 .then(Commands.literal("stats").executes(this::executeStats))
-                .then(Commands.literal("lock").requires(LockEndPermissions.requires(LockEndPermissions.ADMIN))
-                        .executes(context -> executeChangeLock(context, true)))
-                .then(Commands.literal("unlock").requires(LockEndPermissions.requires(LockEndPermissions.ADMIN))
-                        .executes(context -> executeChangeLock(context, false)))
+                .then(Commands.literal("lock").requires(LockEndPermissions.visibleRequirement())
+                        .executes(guarded(LockEndPermissions.ADMIN,
+                                context -> executeChangeLock(context, true))))
+                .then(Commands.literal("unlock").requires(LockEndPermissions.visibleRequirement())
+                        .executes(guarded(LockEndPermissions.ADMIN,
+                                context -> executeChangeLock(context, false))))
                 .then(Commands.literal("reason")
-                        .requires(LockEndPermissions.requires(LockEndPermissions.ADMIN))
+                        .requires(LockEndPermissions.visibleRequirement())
                         .then(Commands.literal("set")
-                                .then(Commands.argument("reason", StringArgumentType.greedyString())
-                                        .executes(this::executeSetReason)))
-                        .then(Commands.literal("clear").executes(this::executeClearReason)))
-                .then(Commands.literal("unlockin").requires(LockEndPermissions.requires(LockEndPermissions.TOGGLE))
-                        .then(Commands.argument("value", StringArgumentType.word())
-                                .suggests(LockEndCommands::suggestUnlockDurations)
-                                .executes(this::executeUnlockIn)))
-                .then(Commands.literal("unlockat").requires(LockEndPermissions.requires(LockEndPermissions.TOGGLE))
+                                .then(Commands.argument("reason", StringArgument.greedyString())
+                                        .executes(guarded(LockEndPermissions.ADMIN,
+                                                this::executeSetReason))))
+                        .then(Commands.literal("clear")
+                                .executes(guarded(LockEndPermissions.ADMIN,
+                                        this::executeClearReason))))
+                .then(Commands.literal("unlockin").requires(LockEndPermissions.visibleRequirement())
+                        .then(Commands.argument("value", StringArgument.word())
+                                .suggests(SuggestLiteralString.suggestLiteral(
+                                        "1", "7", "30", "12h", "7d"))
+                                .executes(guarded(LockEndPermissions.TOGGLE,
+                                        this::executeUnlockIn))))
+                .then(Commands.literal("unlockat").requires(LockEndPermissions.visibleRequirement())
                         .then(dateTimeArguments()
-                                .executes(this::executeUnlockAt)))
-                .then(Commands.literal("lockin").requires(LockEndPermissions.requires(LockEndPermissions.TOGGLE))
-                        .then(Commands.argument("value", StringArgumentType.word())
-                                .suggests(LockEndCommands::suggestLockDurations)
-                                .executes(this::executeLockIn)))
-                .then(Commands.literal("lockat").requires(LockEndPermissions.requires(LockEndPermissions.TOGGLE))
+                                .executes(guarded(LockEndPermissions.TOGGLE,
+                                        this::executeUnlockAt))))
+                .then(Commands.literal("lockin").requires(LockEndPermissions.visibleRequirement())
+                        .then(Commands.argument("value", StringArgument.word())
+                                .suggests(SuggestLiteralString.suggestLiteral(
+                                        "15", "30", "60", "30m", "2h"))
+                                .executes(guarded(LockEndPermissions.TOGGLE,
+                                        this::executeLockIn))))
+                .then(Commands.literal("lockat").requires(LockEndPermissions.visibleRequirement())
                         .then(dateTimeArguments()
-                                .executes(this::executeLockAt)))
+                                .executes(guarded(LockEndPermissions.TOGGLE,
+                                        this::executeLockAt))))
                 .then(Commands.literal("schedule")
-                        .requires(LockEndPermissions.requires(LockEndPermissions.ADMIN))
-                        .then(Commands.literal("status").executes(this::executeScheduleStatus))
-                        .then(Commands.literal("clear").executes(this::executeScheduleClear)))
+                        .requires(LockEndPermissions.visibleRequirement())
+                        .then(Commands.literal("status")
+                                .executes(guarded(LockEndPermissions.ADMIN,
+                                        this::executeScheduleStatus)))
+                        .then(Commands.literal("clear")
+                                .executes(guarded(LockEndPermissions.ADMIN,
+                                        this::executeScheduleClear))))
                 .then(Commands.literal("evacuate")
-                        .requires(LockEndPermissions.requires(LockEndPermissions.ADMIN))
+                        .requires(LockEndPermissions.visibleRequirement())
                         .then(Commands.literal("preview")
-                                .executes(this::executeEvacuationPreview))
+                                .executes(guarded(LockEndPermissions.ADMIN,
+                                        this::executeEvacuationPreview)))
                         .then(Commands.literal("execute")
-                                .executes(this::executeEvacuationExecute)))
+                                .executes(guarded(LockEndPermissions.ADMIN,
+                                        this::executeEvacuationExecute))))
                 .then(Commands.literal("cancel")
-                        .requires(LockEndPermissions.requires(LockEndPermissions.ADMIN))
-                        .executes(this::executeCancelSchedule))
+                        .requires(LockEndPermissions.visibleRequirement())
+                        .executes(guarded(LockEndPermissions.ADMIN,
+                                this::executeCancelSchedule)))
                 .then(Commands.literal("pause")
-                        .requires(LockEndPermissions.requires(LockEndPermissions.ADMIN))
-                        .executes(this::executePauseSchedule))
+                        .requires(LockEndPermissions.visibleRequirement())
+                        .executes(guarded(LockEndPermissions.ADMIN,
+                                this::executePauseSchedule)))
                 .then(Commands.literal("resume")
-                        .requires(LockEndPermissions.requires(LockEndPermissions.ADMIN))
-                        .executes(this::executeResumeSchedule))
-                .then(Commands.literal("undo").requires(LockEndPermissions.requires(LockEndPermissions.UNDO))
-                        .executes(this::executeUndo))
+                        .requires(LockEndPermissions.visibleRequirement())
+                        .executes(guarded(LockEndPermissions.ADMIN,
+                                this::executeResumeSchedule)))
+                .then(Commands.literal("undo").requires(LockEndPermissions.visibleRequirement())
+                        .executes(guarded(LockEndPermissions.UNDO, this::executeUndo)))
                 .then(historyCommand())
-                .then(Commands.literal("reload").requires(LockEndPermissions.requires(LockEndPermissions.RELOAD))
-                        .executes(this::executeReload)));
+                .then(Commands.literal("reload").requires(LockEndPermissions.visibleRequirement())
+                        .executes(guarded(LockEndPermissions.RELOAD, this::executeReload))));
+    }
+
+    /**
+     * Wraps a branch executor with its named node check. NeoForge 26.4 cannot
+     * evaluate nodes inside a Brigadier requirement, so the tree stays visible
+     * and the node is enforced here, before the handler runs.
+     *
+     * @param node    the node required to run the branch
+     * @param command the branch handler
+     * @return the guarded handler
+     */
+    private static Command<CommandSourceStack> guarded(
+            PermissionNode<Boolean> node, Command<CommandSourceStack> command) {
+        return context -> LockEndPermissions.hasNode(context.getSource(), node)
+                ? command.run(context)
+                : deny(context.getSource());
+    }
+
+    private static int deny(CommandSourceStack source) {
+        source.sendFailure(Component.literal(messages().text("permission")));
+        return 0;
     }
 
     /**
@@ -140,56 +181,10 @@ final class LockEndCommands {
      */
     private static RequiredArgumentBuilder<CommandSourceStack, String> dateTimeArguments() {
         String tomorrow = LocalDate.now().plusDays(1).format(DATE_HINT_FORMAT);
-        return Commands.argument("date", StringArgumentType.word())
-                .suggests((context, builder) -> {
-                    builder.suggest(tomorrow);
-                    return builder.buildFuture();
-                })
-                .then(Commands.argument("time", StringArgumentType.word())
-                        .suggests((context, builder) -> {
-                            builder.suggest("00:00");
-                            builder.suggest("12:00");
-                            builder.suggest("23:59");
-                            return builder.buildFuture();
-                        }));
-    }
-
-    /**
-     * Adds every suggestion still matching the typed prefix, mirroring the
-     * Paper plugin's suggestion behavior.
-     */
-    private static CompletableFuture<Suggestions> suggestDurations(
-            CommandContext<CommandSourceStack> context,
-            SuggestionsBuilder builder,
-            List<String> options) {
-        String remaining = builder.getRemainingLowerCase();
-        for (String option : options) {
-            if (option.toLowerCase(Locale.ROOT).startsWith(remaining)) {
-                builder.suggest(option);
-            }
-        }
-        return builder.buildFuture();
-    }
-
-    private static CompletableFuture<Suggestions> suggestUnlockDurations(
-            CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
-        return suggestDurations(context, builder, List.of("1", "7", "30", "12h", "7d"));
-    }
-
-    private static CompletableFuture<Suggestions> suggestLockDurations(
-            CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
-        return suggestDurations(context, builder, List.of("15", "30", "60", "30m", "2h"));
-    }
-
-    private static CompletableFuture<Suggestions> suggestPages(
-            CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
-        String remaining = builder.getRemainingLowerCase();
-        for (String option : PAGE_SUGGESTIONS) {
-            if (option.startsWith(remaining)) {
-                builder.suggest(option);
-            }
-        }
-        return builder.buildFuture();
+        return Commands.argument("date", StringArgument.word())
+                .suggests(SuggestLiteralString.suggestLiteral(tomorrow))
+                .then(Commands.argument("time", StringArgument.word())
+                        .suggests(SuggestLiteralString.suggestLiteral("00:00", "12:00", "23:59")));
     }
 
     private static ModMessages messages() {
@@ -241,7 +236,7 @@ final class LockEndCommands {
 
     private int executeSetReason(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        String reason = StringArgumentType.getString(context, "reason").trim();
+        String reason = StringArgument.getString(context, "reason").trim();
         if (reason.isEmpty()) {
             source.sendFailure(Component.literal(messages().text("reason-usage")));
             return Command.SINGLE_SUCCESS;
@@ -282,7 +277,7 @@ final class LockEndCommands {
 
     private int executeUnlockIn(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        String raw = StringArgumentType.getString(context, "value");
+        String raw = StringArgument.getString(context, "value");
         Integer days = ScheduleSupport.tryParsePositiveInt(raw);
         if (days != null) {
             mod.applyScheduled("unlock", LocalDateTime.now().plusDays(days));
@@ -306,8 +301,8 @@ final class LockEndCommands {
     private int executeUnlockAt(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         LocalDateTime target = ScheduleSupport.parseScheduleTime(
-                StringArgumentType.getString(context, "date") + " "
-                        + StringArgumentType.getString(context, "time"));
+                StringArgument.getString(context, "date") + " "
+                        + StringArgument.getString(context, "time"));
         if (target == null || target.isBefore(LocalDateTime.now())) {
             source.sendFailure(Component.literal(messages().text("scheduled-unlock-invalid")));
             return Command.SINGLE_SUCCESS;
@@ -321,7 +316,7 @@ final class LockEndCommands {
 
     private int executeLockIn(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        String raw = StringArgumentType.getString(context, "value");
+        String raw = StringArgument.getString(context, "value");
         Integer minutes = ScheduleSupport.tryParsePositiveInt(raw);
         if (minutes != null) {
             mod.applyScheduled("lock", LocalDateTime.now().plusMinutes(minutes));
@@ -345,8 +340,8 @@ final class LockEndCommands {
     private int executeLockAt(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         LocalDateTime target = ScheduleSupport.parseScheduleTime(
-                StringArgumentType.getString(context, "date") + " "
-                        + StringArgumentType.getString(context, "time"));
+                StringArgument.getString(context, "date") + " "
+                        + StringArgument.getString(context, "time"));
         if (target == null || target.isBefore(LocalDateTime.now())) {
             source.sendFailure(Component.literal(messages().text("scheduled-lock-invalid")));
             return Command.SINGLE_SUCCESS;
@@ -449,10 +444,11 @@ final class LockEndCommands {
      */
     private LiteralArgumentBuilder<CommandSourceStack> historyCommand() {
         return LiteralArgumentBuilder.<CommandSourceStack>literal("history")
-                .requires(LockEndPermissions.requires(LockEndPermissions.HISTORY))
+                .requires(LockEndPermissions.visibleRequirement())
                 .executes(this::executeHistoryRoot)
-                .then(Commands.argument("page", IntegerArgumentType.integer(1))
-                        .suggests(LockEndCommands::suggestPages)
+                .then(Commands.argument("page", IntegerArgument.integer(1))
+                        .suggests(SuggestLiteralString.suggestLiteral(
+                                PAGE_SUGGESTIONS.toArray(String[]::new)))
                         .executes(this::executeHistoryPage)
                         .then(historyTail()))
                 .then(historyTail());
@@ -464,13 +460,13 @@ final class LockEndCommands {
      * (e.g. "json player Steve", optionally preceded by a page).
      */
     private RequiredArgumentBuilder<CommandSourceStack, String> historyTail() {
-        return Commands.argument("token", StringArgumentType.word())
-                .suggests((context, builder) ->
-                        suggestDurations(context, builder, HISTORY_TOKENS))
+        return Commands.argument("token", StringArgument.word())
+                .suggests(SuggestLiteralString.suggestLiteral(
+                        HISTORY_TOKENS.toArray(String[]::new)))
                 .executes(this::executeHistoryOne)
-                .then(Commands.argument("value", StringArgumentType.word())
+                .then(Commands.argument("value", StringArgument.word())
                         .executes(this::executeHistoryTwo)
-                        .then(Commands.argument("filterValue", StringArgumentType.word())
+                        .then(Commands.argument("filterValue", StringArgument.word())
                                 .executes(this::executeHistoryThree)));
     }
 
@@ -499,6 +495,9 @@ final class LockEndCommands {
      * nodes and runs the shared history view.
      */
     private int funnelHistory(CommandContext<CommandSourceStack> context) {
+        if (!LockEndPermissions.hasNode(context.getSource(), LockEndPermissions.HISTORY)) {
+            return deny(context.getSource());
+        }
         List<String> args = new ArrayList<>();
         String page = pageArg(context);
         if (page != null) {
@@ -506,7 +505,7 @@ final class LockEndCommands {
         }
         for (String name : List.of("token", "value", "filterValue")) {
             if (context.getNodes().stream().anyMatch(node -> node.getNode().getName().equals(name))) {
-                args.add(StringArgumentType.getString(context, name));
+                args.add(StringArgument.getString(context, name));
             }
         }
         mod.historyService().showHistory(context.getSource(),
@@ -517,7 +516,7 @@ final class LockEndCommands {
     private static String pageArg(CommandContext<CommandSourceStack> context) {
         boolean present = context.getNodes().stream()
                 .anyMatch(node -> node.getNode().getName().equals("page"));
-        return present ? String.valueOf(IntegerArgumentType.getInteger(context, "page")) : null;
+        return present ? String.valueOf(IntegerArgument.getInteger(context, "page")) : null;
     }
 
     private static UUID actorUuid(CommandSourceStack source) {
