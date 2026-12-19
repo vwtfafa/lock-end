@@ -1,6 +1,6 @@
 plugins {
     id("lockend.java-conventions")
-    id("xyz.jpenilla.run-paper") version "3.1.0"
+    id("xyz.jpenilla.run-paper") version "3.2.0"
     id("com.gradleup.shadow") version "9.6.1"
 }
 
