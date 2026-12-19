@@ -49,7 +49,7 @@ registration). `platforms/fabric/` is the Fabric mod adapter (Loom 1.20.2,
 Mojang-name mappings for MC 26.4.1, JSON persistence in the config dir,
 arrival-bounce plus tick-scan End guard, shared schedule/history/evacuate/
 undo/reason/reload surface under `/endlock`). `platforms/neoforge/` is the
-NeoForge adapter (NeoForge 26.4.1.1-beta, ModDevGradle 2, mod id `lockend`,
+NeoForge adapter (NeoForge 26.4.1.3-beta, ModDevGradle 2, mod id `lockend`,
 pre-travel veto via the cancellable `EntityTravelToDimensionEvent`, same
 operational command surface as Fabric). `datapack/` is a deliberately
 limited vanilla implementation (op-called `lockend:*` functions, persistent

@@ -16,7 +16,7 @@ Fabric, NeoForge, and a limited vanilla datapack.
 | Paper | Minecraft 26.4.1 (Paper API build 74-alpha) | `lock-end-<version>.jar` | ALPHA target; console-verified |
 | Folia | Minecraft 26.3 (Build 30 STABLE) | `lock-end-<version>.jar` | Console-verified; no 26.4 build published |
 | Fabric | Minecraft 26.4.1 | `lock-end-fabric-<version>.jar` | Boot-verified on 26.4.1 with bundled FastStats 0.33.1 |
-| NeoForge | Minecraft 26.4.1 (NeoForge 26.4.1.1-beta) | `lock-end-neoforge-<version>.jar` | Boot-verified on 26.4.1 with bundled FastStats 0.33.1 |
+| NeoForge | Minecraft 26.4.1 (NeoForge 26.4.1.3-beta) | `lock-end-neoforge-<version>.jar` | Boot-verified on 26.4.1 with bundled FastStats 0.33.1 |
 | Vanilla datapack | Vanilla | `lock-end-datapack-<version>.zip` | Limited feature set |
 
 Forge is not currently supported. The datapack cannot block travel before it
