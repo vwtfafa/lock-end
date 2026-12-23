@@ -34,7 +34,7 @@ All notable changes to this project will be documented in this file.
   activation line instead of accepting the old 26.3 SDK blocker, and the 26.4
   release configuration ships the Fabric artifact again.
 - Verified the 26.4.1 target with a full `gradlew build`, a Paper 26.4.1
-  Build 74 startup smoke, and Fabric/NeoForge dev-server boot smokes on 26.4.1
+  Build 88 startup smoke, and Fabric/NeoForge dev-server boot smokes on 26.4.1
   that both logged the FastStats activation line. Player-driven and in-game
   paths remain on the existing 26.3 verification baseline.
 - GitHub release notes are generated from this file: the workflow publishes the
