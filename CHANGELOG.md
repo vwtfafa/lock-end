@@ -10,9 +10,9 @@ All notable changes to this project will be documented in this file.
   Error tracking is now scoped to Lock-End frames, so uncaught exceptions from
   other mods are no longer reported under the Lock-End project.
 - Paper API and the local Paper server target Minecraft 26.4.1 (Paper API
-  build 74-alpha); Fabric targets Minecraft 26.4.1 with Loom 1.20.2, Fabric API
-  0.170.0+26.4.1 and Mod Menu 22.0.0-rc.2. NeoForge moves to the published
-  26.4.1.3-beta with ModDevGradle 2.0.151. FastStats moves to 0.33.1: the mod
+  build 88-beta); Fabric targets Minecraft 26.4.1 with Loom 1.20.2, Fabric API
+  0.170.1+26.4.1 and Mod Menu 22.0.0-rc.3. NeoForge moves to the published
+  26.4.1.5-beta with ModDevGradle 2.0.151. FastStats moves to 0.33.1: the mod
   adapters use the published `+mc26.4` Fabric/NeoForge artifacts, whose
   declared Minecraft ranges cover 26.4.1, and NeoForge bundles the SDK via
   JarJar again. Folia stays on its published 26.3 Build 30; no Folia 26.4
