@@ -10,7 +10,7 @@ All notable changes to this project will be documented in this file.
   Error tracking is now scoped to Lock-End frames, so uncaught exceptions from
   other mods are no longer reported under the Lock-End project.
 - Paper API and the local Paper server target Minecraft 26.4.1 (Paper API
-  build 88-beta); Fabric targets Minecraft 26.4.1 with Loom 1.20.2, Fabric API
+  build 90-beta); Fabric targets Minecraft 26.4.1 with Loom 1.20.2, Fabric API
   0.170.1+26.4.1 and Mod Menu 22.0.0-rc.3. NeoForge moves to the published
   26.4.1.5-beta with ModDevGradle 2.0.151. FastStats moves to 0.33.1: the mod
   adapters use the published `+mc26.4` Fabric/NeoForge artifacts, whose
@@ -33,10 +33,12 @@ All notable changes to this project will be documented in this file.
 - CI Fabric and NeoForge dev-server smokes now require the FastStats
   activation line instead of accepting the old 26.3 SDK blocker, and the 26.4
   release configuration ships the Fabric artifact again.
-- Verified the 26.4.1 target with a full `gradlew build`, a Paper 26.4.1
-  Build 88 startup smoke, and Fabric/NeoForge dev-server boot smokes on 26.4.1
-  that both logged the FastStats activation line. Player-driven and in-game
-  paths remain on the existing 26.3 verification baseline.
+- Verified the 26.4.1 target before the Build 90 refresh with a full
+  `gradlew build`, a Paper 26.4.1 Build 88 startup smoke, and Fabric/NeoForge
+  dev-server boot smokes on 26.4.1 that both logged the FastStats activation
+  line. The dependency-only Build 90 refresh is checked by the GitHub Actions
+  code-quality build. Player-driven and in-game paths remain on the existing
+  26.3 verification baseline.
 - GitHub release notes are generated from this file: the workflow publishes the
   matching `## [<version>]` section instead of a commit-subject list, and older
   sections stay in the repository. The `26.4` branch is a beta release branch
