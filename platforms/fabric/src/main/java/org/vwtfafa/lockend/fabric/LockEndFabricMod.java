@@ -1,6 +1,5 @@
 package org.vwtfafa.lockend.fabric;
 
-import net.fabricmc.api.EnvType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
@@ -22,6 +21,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.vwtfafa.lockend.api.LockAction;
 import org.vwtfafa.lockend.api.LockEndApi;
+import org.vwtfafa.lockend.core.ErrorProvenance;
 import org.vwtfafa.lockend.core.GracePeriod;
 import org.vwtfafa.lockend.core.LockScheduler;
 import org.vwtfafa.lockend.core.LockStateManager;
@@ -247,20 +247,19 @@ public class LockEndFabricMod implements ModInitializer {
         audit.initialize(config.loggingEnabled() ? logFile : null);
     }
 
-    /**
-     * Creates the dedicated-server FastStats context. Physical clients are
-     * skipped so a client install never submits metrics or error reports.
-     */
+    /** Creates the FastStats context for client and dedicated-server runtimes. */
     private void configureFastStats() {
-        if (FabricLoader.getInstance().getEnvironmentType() != EnvType.SERVER) {
-            return;
-        }
         String token = System.getenv(FASTSTATS_TOKEN_ENV);
         if (token == null || token.isBlank()) {
             token = FASTSTATS_PUBLIC_TOKEN;
         }
 
-        ErrorTracker errorTracker = ErrorTracker.contextAware();
+        ErrorTracker errorTracker = ErrorTracker.contextAware()
+                // Fabric loads every mod through one shared knot class loader,
+                // so the loader-based context filter would also report errors
+                // thrown by other mods. Only keep failures with one of our
+                // frames in the stack trace.
+                .addExclusionRule((thread, error) -> !ErrorProvenance.hasLockEndFrame(error));
         fastStatsContext = FastStatsFabric.builder("lock-end")
                 .token(token)
                 .errorTrackerService(errorTracker)

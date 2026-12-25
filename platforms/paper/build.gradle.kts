@@ -1,6 +1,6 @@
 plugins {
     id("lockend.java-conventions")
-    id("xyz.jpenilla.run-paper") version "3.1.0"
+    id("xyz.jpenilla.run-paper") version "3.2.0"
     id("com.gradleup.shadow") version "9.6.1"
 }
 
@@ -34,7 +34,7 @@ dependencies {
 
 tasks {
     runServer {
-        minecraftVersion("26.3")
+        minecraftVersion("26.4.1")
     }
 
     jar {
@@ -65,9 +65,13 @@ tasks {
     }
 }
 
-// Local Folia test server, pinned to Folia 26.3 Build 6 (ALPHA) to match CI.
+// Local Folia test server remains pinned to Folia 26.3 Build 30 (STABLE);
+// no Folia 26.4 build is published yet. The Minecraft version has to be set
+// explicitly: runFolia otherwise inherits 26.4.1 from runServer and would ask
+// the Folia API for a 26.4.1 build 30 that does not exist.
 runPaper.folia.registerTask {
-    build(6)
+    minecraftVersion("26.3")
+    build(30)
     runDirectory(file("run/folia"))
 }
 

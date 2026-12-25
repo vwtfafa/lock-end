@@ -28,5 +28,6 @@ class FabricModMetadataTest {
         assertTrue(json.contains("LockEndFabricMod"));
         assertTrue(json.contains("LockEndModMenuApi"));
         assertTrue(json.contains("assets/lock-end/icon.png"));
+        assertTrue(json.contains("\"minecraft\": \"26.4.1\""));
     }
 }
