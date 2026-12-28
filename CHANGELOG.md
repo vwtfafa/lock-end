@@ -10,9 +10,9 @@ All notable changes to this project will be documented in this file.
   Error tracking is now scoped to Lock-End frames, so uncaught exceptions from
   other mods are no longer reported under the Lock-End project.
 - Paper API and the local Paper server target Minecraft 26.4.1 (Paper API
-  build 90-beta); Fabric targets Minecraft 26.4.1 with Loom 1.20.2, Fabric API
+  build 93-beta); Fabric targets Minecraft 26.4.1 with Loom 1.20.2, Fabric API
   0.170.1+26.4.1 and Mod Menu 22.0.0-rc.3. NeoForge moves to the published
-  26.4.1.5-beta with ModDevGradle 2.0.151. FastStats moves to 0.33.1: the mod
+  26.4.1.7-beta with ModDevGradle 2.0.152. FastStats moves to 0.33.1: the mod
   adapters use the published `+mc26.4` Fabric/NeoForge artifacts, whose
   declared Minecraft ranges cover 26.4.1, and NeoForge bundles the SDK via
   JarJar again. Folia stays on its published 26.3 Build 30; no Folia 26.4
@@ -26,19 +26,22 @@ All notable changes to this project will be documented in this file.
 - CI server smokes moved to Paper 26.3 Build 273 and Folia 26.3 Build 30
   (STABLE); the local `runFolia` task uses the same Folia build and now pins
   `minecraftVersion("26.3")` explicitly instead of inheriting from
-  `runServer`. Checkstyle is now 14.5.0, and the SpotBugs Gradle plugin pin
+  `runServer`. Checkstyle is now 14.6.0, and the SpotBugs Gradle plugin pin
   (6.5.15) matches the version buildSrc already resolved. The console smoke
   (`status`, `history status`, `stats`) passes on Paper 26.4 Build 61, Paper
   26.3 Build 273 and Folia 26.3 Build 30.
 - CI Fabric and NeoForge dev-server smokes now require the FastStats
   activation line instead of accepting the old 26.3 SDK blocker, and the 26.4
   release configuration ships the Fabric artifact again.
-- Verified the 26.4.1 target before the Build 90 refresh with a full
+- Verified the 26.4.1 target before the Build 93 refresh with a full
   `gradlew build`, a Paper 26.4.1 Build 88 startup smoke, and Fabric/NeoForge
   dev-server boot smokes on 26.4.1 that both logged the FastStats activation
-  line. The dependency-only Build 90 refresh is checked by the GitHub Actions
-  code-quality build. Player-driven and in-game paths remain on the existing
-  26.3 verification baseline.
+  line. The Build 93 dependency refresh (NeoForge 26.4.1.7-beta, ModDevGradle
+  2.0.152 and Checkstyle 14.6.0) passes a full local `gradlew build` and a
+  NeoForge 26.4.1.7-beta dev-server boot smoke that logged the EndLock init and
+  FastStats activation lines; the GitHub Actions code-quality build verifies
+  the refresh before release. Player-driven and in-game paths remain on the
+  existing 26.3 verification baseline.
 - GitHub release notes are generated from this file: the workflow publishes the
   matching `## [<version>]` section instead of a commit-subject list, and older
   sections stay in the repository. The `26.4` branch is a beta release branch
