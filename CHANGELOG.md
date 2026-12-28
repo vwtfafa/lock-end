@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [4.2.0] - Unreleased
+## [4.2.0] - 2026-12-28
 
 ### Changed
 - Re-enable the FastStats client context for Fabric and NeoForge, including
@@ -40,8 +40,8 @@ All notable changes to this project will be documented in this file.
   2.0.152 and Checkstyle 14.6.0) passes a full local `gradlew build` and a
   NeoForge 26.4.1.7-beta dev-server boot smoke that logged the EndLock init and
   FastStats activation lines; the GitHub Actions code-quality build verifies
-  the refresh before release. Player-driven and in-game paths remain on the
-  existing 26.3 verification baseline.
+  the refresh. Player-driven and in-game paths remain on the existing 26.3
+  verification baseline.
 - GitHub release notes are generated from this file: the workflow publishes the
   matching `## [<version>]` section instead of a commit-subject list, and older
   sections stay in the repository. The `26.4` branch is a beta release branch
