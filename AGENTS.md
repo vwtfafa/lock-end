@@ -17,7 +17,7 @@ authoritative project instruction document.
 | Product | EndLock - Paper/Folia plugin that locks access to the End dimension |
 | Main class | `org.vwtfafa.lockEnd.LockEnd` |
 | Language | Java 25 (`targetJavaVersion = 25` in `build.gradle.kts`) |
-| Server API | Paper 26.4.1, `io.papermc.paper:paper-api:26.4.1.build.93-beta` |
+| Server API | Paper 26.4.1, `io.papermc.paper:paper-api:26.4.1.build.94-beta` |
 | Minecraft | Paper/Fabric/NeoForge 26.4.1; Folia 26.3 (`api-version: '26.3'`) |
 | Build | Gradle 9.9.4 wrapper, Java toolchain 25 |
 | Text API | Adventure (bundled with `paper-api`), MiniMessage |
@@ -49,7 +49,7 @@ registration). `platforms/fabric/` is the Fabric mod adapter (Loom 1.20.2,
 Mojang-name mappings for MC 26.4.1, JSON persistence in the config dir,
 arrival-bounce plus tick-scan End guard, shared schedule/history/evacuate/
 undo/reason/reload surface under `/endlock`). `platforms/neoforge/` is the
-NeoForge adapter (NeoForge 26.4.1.7-beta, ModDevGradle 2, mod id `lockend`,
+NeoForge adapter (NeoForge 26.4.1.8-beta, ModDevGradle 2, mod id `lockend`,
 pre-travel veto via the cancellable `EntityTravelToDimensionEvent`, same
 operational command surface as Fabric). `datapack/` is a deliberately
 limited vanilla implementation (op-called `lockend:*` functions, persistent
@@ -75,7 +75,7 @@ Rules for future architecture work:
 - Do not assume Forge is implemented: its adapter is deliberately deferred
   even though Forge 26.3-66.1.3 compatibility was verified.
 - The Paper compile target follows `paperApiVersion` in `gradle.properties`
-  (Paper 26.4.1 Build 93 BETA). The plugin retains `api-version: 26.3`
+  (Paper 26.4.1 Build 94 BETA). The plugin retains `api-version: 26.3`
   for compatibility with the last verified Folia target, Folia 26.3 Build 30
   (STABLE); the CI server smoke remains Paper 26.3 Build 273.
 
@@ -153,8 +153,8 @@ Before writing code that uses an unfamiliar, uncertain, or version-sensitive API
 The resolved dependency in the Gradle cache can be inspected without the website:
 
 ```powershell
-$jar = Get-ChildItem "$env:USERPROFILE\.gradle\caches\modules-2\files-2.1\io.papermc.paper\paper-api\26.4.1.build.93-beta" `
-    -Recurse -Filter "paper-api-26.4.1.build.93-beta.jar" | Select-Object -First 1
+$jar = Get-ChildItem "$env:USERPROFILE\.gradle\caches\modules-2\files-2.1\io.papermc.paper\paper-api\26.4.1.build.94-beta" `
+    -Recurse -Filter "paper-api-26.4.1.build.94-beta.jar" | Select-Object -First 1
 javap -classpath $jar.FullName org.bukkit.entity.Player
 ```
 

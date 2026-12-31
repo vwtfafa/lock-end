@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+- Paper API compile target moves from `26.4.1.build.93-beta` to
+  `26.4.1.build.94-beta` (Renovate PR #68; the GitHub Actions build is green).
+- Mod Menu moves from `22.0.0-rc.3` to the stable `22.0.0` release, which
+  targets Minecraft 26.4/26.4.1.
+- NeoForge moves from `26.4.1.7-beta` to `26.4.1.8-beta`.
+- README, MODRINTH and AGENTS version references are updated to match.
+
 ## [4.2.0] - 2026-12-28
 
 ### Changed
