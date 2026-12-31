@@ -25,7 +25,7 @@ authoritative project instruction document.
 | Optional deps | PlaceholderAPI 2.12.3 (`compileOnly` + `softdepend`), bStats 3.2.1 (shaded, relocated) |
 | Quality gates | JUnit 6.1.3, Checkstyle 14.6.0, SpotBugs 4.10.5 |
 | Branch | `26.4` is the active integration branch, `master` is the default branch; remote `origin` = `vwtfafa/lock-end` |
-| Current direction | Multiplatform monorepo (Lock-End 4.2.0): Paper/Folia plugin as the production baseline, plus Fabric, NeoForge and vanilla-datapack adapters; Forge deliberately deferred |
+| Current direction | Multiplatform monorepo (Lock-End 4.2.1): Paper/Folia plugin as the production baseline, plus Fabric, NeoForge and vanilla-datapack adapters; Forge deliberately deferred |
 
 The versions in `gradle.properties` (`lockEndVersion`, `paperApiVersion`) are
 authoritative. Do not

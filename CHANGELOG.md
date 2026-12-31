@@ -2,15 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [4.2.1] - 2026-12-31
+
+Dependency refresh on the 4.2 line; no gameplay or configuration changes.
 
 ### Changed
 - Paper API compile target moves from `26.4.1.build.93-beta` to
-  `26.4.1.build.94-beta` (Renovate PR #68; the GitHub Actions build is green).
-- Mod Menu moves from `22.0.0-rc.3` to the stable `22.0.0` release, which
-  targets Minecraft 26.4/26.4.1.
+  `26.4.1.build.94-beta`.
+- Optional Fabric Mod Menu moves from `22.0.0-rc.3` to the stable `22.0.0`
+  release, which targets Minecraft 26.4/26.4.1.
 - NeoForge moves from `26.4.1.7-beta` to `26.4.1.8-beta`.
 - README, MODRINTH and AGENTS version references are updated to match.
+
+### Verified
+- Full local `gradlew build` passes. GitHub Actions Code Quality Checks pass
+  for the dependency refresh, including the pinned Paper 26.3 Build 273 and
+  Folia 26.3 Build 30 console smokes and the Fabric and NeoForge dev-server
+  boot smokes (FastStats activation logged on both mods). Player-driven and
+  in-game paths remain on the existing 26.3 verification baseline.
 
 ## [4.2.0] - 2026-12-28
 
